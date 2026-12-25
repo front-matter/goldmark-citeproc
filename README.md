@@ -5,7 +5,7 @@
 
 goldmark-citeproc is a [goldmark](https://github.com/yuin/goldmark) extension that renders [Pandoc-style citations](https://pandoc.org/MANUAL.html#citations) with [citeproc](https://github.com/front-matter/citeproc), a CSL processor written in Go. goldmark is the Markdown parser in [Hugo](https://gohugo.io), so the same Markdown renders with Hugo, Pandoc and Quarto.
 
-It is pure Go (no cgo). Its only dependencies are goldmark and citeproc, and citeproc needs nothing beyond the standard library and `golang.org/x/text`. This is an early release (v0.1). The API may change before v1.0.
+It is pure Go (no cgo). Its only dependencies are goldmark and citeproc, and citeproc needs nothing beyond the standard library and `golang.org/x/text`. This is an early release. The API may change before v1.0.
 
 ## Usage
 
