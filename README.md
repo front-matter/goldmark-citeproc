@@ -1,1 +1,135 @@
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Go Reference](https://pkg.go.dev/badge/github.com/front-matter/goldmark-citeproc.svg)](https://pkg.go.dev/github.com/front-matter/goldmark-citeproc)
+
 # goldmark-citeproc
+
+goldmark-citeproc is a [goldmark](https://github.com/yuin/goldmark) extension that renders [Pandoc-style citations](https://pandoc.org/MANUAL.html#citations) with [citeproc](https://github.com/front-matter/citeproc), a CSL processor written in Go. goldmark is the Markdown parser in [Hugo](https://gohugo.io), so the same Markdown renders with Hugo, Pandoc and Quarto.
+
+It is pure Go (no cgo). Its only dependencies are goldmark and citeproc, and citeproc needs nothing beyond the standard library and `golang.org/x/text`. This is an early release (v0.1). The API may change before v1.0.
+
+## Usage
+
+```bash
+go get github.com/front-matter/goldmark-citeproc   # requires Go 1.27
+```
+
+```go
+import (
+	"github.com/front-matter/citeproc"
+	"github.com/yuin/goldmark"
+
+	citation "github.com/front-matter/goldmark-citeproc"
+)
+
+style, err := citeproc.LoadStyle(citeproc.Styles(), "apa") // or citeproc.ParseStyle(data)
+items, err := citeproc.ParseItems(bibFile)                // CSL-JSON, e.g. from Zotero
+
+md := goldmark.New(goldmark.WithExtensions(
+	citation.New(
+		citation.WithItems(items),
+		citation.WithStyle(style),       // default: the embedded APA style
+		citation.WithLocale("en-US"),
+		citation.WithWarnings(func(err error) { log.Println(err) }),
+	),
+))
+err = md.Convert([]byte("As @doe2020 [p. 12] argues [see also @roe1999]."), &buf)
+```
+
+```html
+<p>As <span class="citation" data-cites="doe2020"><a href="#ref-doe2020" role="doc-biblioref">Doe</a> (<a href="#ref-doe2020" role="doc-biblioref">2020, p. 12</a>)</span> argues <span class="citation" data-cites="roe1999">(see also <a href="#ref-roe1999" role="doc-biblioref">Roe, 1999</a>)</span>.</p>
+<div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" data-line-spacing="2" role="list">
+<div id="ref-doe2020" class="csl-entry" role="listitem">Doe, J. (2020). <i>A book</i>. Acme.</div>
+…
+</div>
+```
+
+The HTML uses Pandoc's classes and ids, so CSS written for Pandoc output works. Styles and items are immutable and can be shared, and the extension is safe for concurrent use. Each document gets its own citeproc `Processor`, so numbering, year suffixes ("2020a") and disambiguation take the whole document into account.
+
+### Citation syntax
+
+| Markdown | APA output |
+|---|---|
+| `[@doe2020]` | (Doe, 2020) |
+| `[@doe2020; @roe1999]` | (Doe, 2020; Roe, 1999) |
+| `[see @doe2020, pp. 33-35, emphasis added]` | (see Doe, 2020, pp. 33–35, emphasis added) |
+| `[-@doe2020]` | (2020) |
+| `@doe2020` | Doe (2020) |
+| `@doe2020 [chap. 3]` | Doe (2020, Chapter 3) |
+| `[@doe2020{ii, A}]` | braces force a locator |
+| `@{https://doi.org/10.5555/1}` | a key with other characters |
+
+These follow Pandoc's rules:
+
+- Keys start with a letter, digit or `_`. Trailing punctuation is not part of the key (`@doe2020.`).
+- Locator labels are read with the locale's terms (`p.`, `chap.`, and in German `S.`, `Kap.`). A bare number is a page.
+- Citations may span lines.
+- These are not citations: email addresses (`me@example.org`), links (`[@doe](url)`), and Quarto cross-references (`@fig-1`, `[@tbl-2]`).
+
+An unknown key renders as **doe2020?** and is reported to the `WithWarnings` function as a `*citation.Warning` that includes the line number. Use `errors.Is(err, citation.ErrUnknownKey)` to find these.
+
+### Bibliography
+
+The bibliography lists the cited items, and those added with `WithNocite` (`"*"` adds all of them). It replaces a placeholder if the document has one:
+
+```markdown
+<div id="refs"></div>
+```
+
+or Pandoc's fenced div:
+
+```markdown
+::: {#refs}
+:::
+```
+
+Otherwise it is appended to the end of the document.
+
+### Options
+
+Options to `New` apply to every document. The names follow Pandoc's metadata keys.
+
+| Option | Pandoc metadata | Default |
+|---|---|---|
+| `WithItems` | `bibliography`, `references` | none: every key is unknown |
+| `WithStyle` | `csl` | embedded APA |
+| `WithLocale`, `WithLocales` | `lang` | the style's default locale, else `en-US` |
+| `WithNocite` | `nocite` | none |
+| `WithLinkCitations` | `link-citations` | `true` |
+| `WithLinkBibliography` | `link-bibliography` | `true` |
+| `WithSuppressBibliography` | `suppress-bibliography` | `false` |
+| `WithReferenceSectionTitle` | `reference-section-title` | none: no heading |
+| `WithDisabled` | `citeproc: false` (Quarto) | `false` |
+| `WithWarnings` | | warnings are dropped |
+
+A program that renders many documents can set one document's own options on its `parser.Context`. They apply on top of the options given to `New`:
+
+```go
+pc := parser.NewContext()
+citation.WithDocumentOptions(pc,
+	citation.WithItems(pageItems),
+	citation.WithLocale("de-DE"),
+	citation.WithNocite("*"),
+)
+err = md.Convert(src, &buf, parser.WithContext(pc))
+```
+
+## Hugo
+
+Stock Hugo can't load third-party goldmark extensions, so for now this needs a custom Hugo build. [citeproc's docs/hugo-citations.md](https://github.com/front-matter/citeproc/blob/main/docs/hugo-citations.md) has the background and the plan to propose the extension to Hugo. The integration needs three small changes to `markup/goldmark/convert.go`:
+
+1. Add `citation.New(...)` to the extension list in `newMarkdown`, ahead of Linkify, when it is enabled in the site configuration. The site's default style and bibliography are loaded once per build.
+2. In `newParserContext`, call `citation.WithDocumentOptions` with the page's front matter (`bibliography`, `csl`, `lang`, `nocite`, …). The page is available from the converter's `DocumentContext`. Hugo resolves `bibliography` and `csl` through its resources (`assets/`, module mounts). It should parse each CSL-JSON file once and share it between pages.
+3. Report `WithWarnings` warnings through Hugo's logger, with the page's file name. `Warning.Line` counts lines from the start of the content, after the front matter.
+
+The citations are resolved in an AST transformer, during Hugo's `Parse` step, and stored on the nodes. Hugo's separate `Render` step therefore needs no change. Theme render hooks for citations and the bibliography would be a later addition. The `Citation` and `Bibliography` nodes already expose what such hooks need: `Keys`, `Rendered`, and `Bibliography().Entries` and `.Meta`.
+
+## Not yet supported
+
+- Note styles (Chicago notes and others). These need citations turned into footnotes.
+- Markdown inside prefixes and suffixes. HTML entities and backslash escapes are resolved, and CSL's own markup (`<i>`, `<b>`, `<sup>`, `<sub>`) is kept. Other HTML is escaped.
+- Citation attributes (`[@doe2020]{.class}`).
+- Output formats other than HTML.
+
+## License
+
+[MIT](LICENSE). The embedded CSL styles and locales come with citeproc and are licensed by the [CSL project](https://citationstyles.org/) under CC BY-SA 3.0.

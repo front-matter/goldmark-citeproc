@@ -1,0 +1,26 @@
+# Changelog
+
+All notable changes to this project are documented in this file. The format
+follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
+project uses [Semantic Versioning](https://semver.org/). Before v1.0.0, minor
+versions may change the API.
+
+## [Unreleased]
+
+### Added
+
+- A goldmark extension that renders Pandoc-style citations with citeproc
+  v0.2.1: `[@key]`, several cites with prefixes, locators and suffixes,
+  `[-@key]`, in-text `@key` and `@key [p. 3]`, and keys in braces.
+  Citations may span lines. Email addresses, links and Quarto
+  cross-references are not citations.
+- Locator labels are read with the locale's terms, and braces force a
+  locator.
+- The bibliography replaces a `<div id="refs"></div>` or `::: {#refs}`
+  placeholder, or is appended. The HTML uses Pandoc's classes and ids.
+- Options named after Pandoc's metadata (`WithItems`, `WithStyle`,
+  `WithLocale`, `WithNocite`, `WithLinkCitations`, `WithLinkBibliography`,
+  `WithSuppressBibliography`, `WithReferenceSectionTitle`, `WithDisabled`),
+  for all documents or, with `WithDocumentOptions`, for one.
+- Unknown keys render as **key?** and are reported as a `*Warning` with the
+  line number, wrapping `ErrUnknownKey`.

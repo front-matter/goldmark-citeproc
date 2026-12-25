@@ -1,0 +1,40 @@
+// Package citation is a goldmark extension that renders Pandoc-style
+// citations with the citeproc CSL processor
+// (github.com/front-matter/citeproc).
+//
+// It recognises Pandoc's citation syntax:
+//
+//	[@doe2020]                      parenthetical: (Doe, 2020)
+//	[see @doe2020, p. 33; @roe1999] several cites, prefix and locator
+//	[-@doe2020]                     suppress the author: (2020)
+//	@doe2020                        in-text: Doe (2020)
+//	@doe2020 [p. 33]                in-text with a locator: Doe (2020, p. 33)
+//	@{https://doi.org/10.5555/1}    a key with other characters, in braces
+//
+// After parsing, an AST transformer registers every citation of the
+// document with one citeproc.Processor, in document order, so that
+// disambiguation, year suffixes and numbering see the whole document.
+// The bibliography replaces a `<div id="refs"></div>` (or `::: {#refs}`
+// `:::`) placeholder, or is appended to the document. The HTML uses
+// Pandoc's classes and ids (span.citation, div#refs, div#ref-<key>), so
+// CSS written for Pandoc output works.
+//
+// # Usage
+//
+//	style, _ := citeproc.LoadStyle(citeproc.Styles(), "apa")
+//	items, _ := citeproc.ParseItems(bibFile) // CSL-JSON; parse once, share
+//	md := goldmark.New(goldmark.WithExtensions(
+//		citation.New(citation.WithItems(items), citation.WithStyle(style)),
+//	))
+//
+// Options given to New apply to all documents. A caller that renders many
+// documents, such as Hugo, sets a document's own references, style and
+// front matter settings with WithDocumentOptions on its parser.Context.
+// The extension is safe for concurrent use.
+//
+// Unknown keys render as "**key?**", as in Pandoc, and are reported to
+// the function set with WithWarnings as a *Warning wrapping ErrUnknownKey.
+//
+// Not supported yet: note styles (citations in footnotes), Markdown
+// inside prefixes and suffixes, and citation attributes ("[@doe]{.x}").
+package citation
