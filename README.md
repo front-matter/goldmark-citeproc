@@ -115,7 +115,7 @@ err = md.Convert(src, &buf, parser.WithContext(pc))
 
 ## Hugo
 
-Stock Hugo can't load third-party goldmark extensions, so for now this needs a custom Hugo build. [citeproc's docs/hugo-citations.md](https://github.com/front-matter/citeproc/blob/main/docs/hugo-citations.md) has the background and the plan to propose the extension to Hugo. The integration needs three small changes to `markup/goldmark/convert.go`:
+Stock Hugo can't load third-party goldmark extensions, so for now this needs a custom Hugo build. [hugo/](hugo/) builds one: Hugo v0.170.0 with this extension and per-page options from front matter, without a fork. [citeproc's docs/hugo-citations.md](https://github.com/front-matter/citeproc/blob/main/docs/hugo-citations.md) has the background and the plan to propose the extension to Hugo. The integration needs three small changes to `markup/goldmark/convert.go`:
 
 1. Add `citation.New(...)` to the extension list in `newMarkdown`, ahead of Linkify, when it is enabled in the site configuration. The site's default style and bibliography are loaded once per build.
 2. In `newParserContext`, call `citation.WithDocumentOptions` with the page's front matter (`bibliography`, `csl`, `lang`, `nocite`, …). The page is available from the converter's `DocumentContext`. Hugo resolves `bibliography` and `csl` through its resources (`assets/`, module mounts). It should parse each CSL-JSON file once and share it between pages.

@@ -1,0 +1,42 @@
+# Hugo with citations
+
+A build of [Hugo](https://gohugo.io) v0.170.0 with goldmark-citeproc, for sites that want Pandoc-style citations before Hugo supports them. It is not a fork. `build.sh` downloads Hugo's module at the version in `go.mod`, makes a patched copy in a temporary directory and compiles Hugo's `main` package against that copy:
+
+- `patch/citations.go` is added to Hugo's `markup/goldmark` package. It maps a page's front matter to goldmark-citeproc options, loads bibliographies and styles, and reports warnings through Hugo's logger.
+- `patch/convert.go.patch` adds two calls to `markup/goldmark/convert.go`. One registers the extension, and the other sets each page's options on its parser context.
+
+```bash
+./build.sh            # writes bin/hugo; needs Go 1.27, no cgo
+./bin/hugo version    # hugo v0.170.0-<goldmark-citeproc commit> …
+```
+
+Everything else is stock Hugo, so this works as a drop-in replacement for the standard (non-extended) Hugo binary. To move to a newer Hugo, change the version in `go.mod` and run `./build.sh`. If `patch` fails, update `convert.go.patch`.
+
+## Front matter
+
+Citations are off unless a page has a `bibliography` (or `citeproc: true`), so `@name` elsewhere on a site stays plain text. The keys are Pandoc's:
+
+| Key | Meaning |
+|---|---|
+| `bibliography` | CSL-JSON file(s), looked up in `assets/`, then in the project directory |
+| `csl` | an embedded style (`apa`, `modern-language-association`, `vancouver`) or a `.csl` file |
+| `lang` | the locale, e.g. `de-DE` |
+| `nocite` | `"@*"` for all items, or `"@a, @b"` |
+| `link-citations`, `link-bibliography` | `true` by default |
+| `suppress-bibliography` | `false` by default |
+| `reference-section-title` | a heading above the bibliography |
+| `citeproc` | `false` turns citations off, `true` turns them on without a bibliography |
+
+```markdown
+---
+title: Featured works
+bibliography: bibliography/works.json
+nocite: "@*"
+---
+
+<div id="refs"></div>
+```
+
+A page whose body is empty is never converted. So a page that only lists `nocite` items needs the `<div id="refs"></div>` placeholder, as above. Each bibliography file is parsed once per build, and parsed again only when the file changes. Unknown keys and invalid items are reported as warnings, with the file name. A bibliography or style that can't be loaded is reported as an error, which fails the build.
+
+Not supported yet: inline `references` in front matter. Hugo lowercases front matter keys, so CSL's `DOI` and `URL` would be lost.

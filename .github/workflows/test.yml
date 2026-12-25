@@ -46,3 +46,29 @@ jobs:
       - name: Build without cgo
         # Hugo builds without cgo.
         run: CGO_ENABLED=0 go vet ./...
+
+  hugo:
+    name: build Hugo with citations
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: hugo/go.mod
+          cache-dependency-path: hugo/go.sum
+      - name: Build
+        run: ./hugo/build.sh
+      - name: Smoke test
+        run: |
+          site=$(mktemp -d)
+          mkdir -p "$site/content" "$site/assets"
+          printf 'baseURL: https://example.org/\ndisableKinds: [rss, sitemap, taxonomy, term, home]\n' > "$site/hugo.yaml"
+          echo '[{"id": "doe2020", "type": "book", "title": "A book", "author": [{"family": "Doe", "given": "Jane"}], "issued": {"date-parts": [[2020]]}}]' > "$site/assets/refs.json"
+          printf -- '---\ntitle: T\nbibliography: refs.json\n---\nAs @doe2020 says.\n' > "$site/content/t.md"
+          mkdir -p "$site/layouts"
+          echo '{{ .Content }}' > "$site/layouts/single.html"
+          ./hugo/bin/hugo -s "$site" --quiet
+          grep -q 'Doe (2020)' "$site/public/t/index.html"
+          grep -q 'id="ref-doe2020"' "$site/public/t/index.html"

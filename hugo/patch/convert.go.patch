@@ -1,0 +1,18 @@
+--- a/markup/goldmark/convert.go
++++ b/markup/goldmark/convert.go
+@@ -134,6 +134,7 @@
+ 			newLinks(cfg),
+ 			newTocExtension(tocRendererOptions),
+ 			blockquotes.New(),
++			newCitationExtension(pcfg),
+ 		}
+ 		parserOptions []parser.Option
+ 	)
+@@ -327,6 +328,7 @@
+ func (c *goldmarkConverter) newParserContext(rctx converter.RenderContext) *parserContext {
+ 	ctx := parser.NewContext(parser.WithIDs(newIDFactory(c.cfg.MarkupConfig().Goldmark.Parser.AutoIDType)))
+ 	ctx.Set(tocEnableKey, rctx.RenderTOC)
++	setCitationOptions(ctx, c.ctx, c.cfg)
+ 	return &parserContext{
+ 		Context: ctx,
+ 	}
