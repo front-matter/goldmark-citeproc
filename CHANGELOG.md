@@ -5,6 +5,17 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
 project uses [Semantic Versioning](https://semver.org/). Before v1.0.0, minor
 versions may change the API.
 
+## [0.1.1] - 2026-12-25
+
+### Added
+
+- `hugo/build.sh` builds Hugo v0.170.0 with the extension, without a fork.
+  Pages turn citations on with a `bibliography` in their front matter and
+  set Pandoc's other metadata keys (`csl`, `lang`, `nocite`,
+  `link-citations`, …). Unknown keys are reported as Hugo warnings with the
+  file and line; a bibliography or style that can't be loaded fails the
+  build. See [hugo/README.md](hugo/README.md).
+
 ## [0.1.0] - 2026-12-25
 
 The first release.
@@ -27,4 +38,5 @@ The first release.
 - Unknown keys render as **key?** and are reported as a `*Warning` with the
   line number, wrapping `ErrUnknownKey`.
 
+[0.1.1]: https://github.com/front-matter/goldmark-citeproc/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/front-matter/goldmark-citeproc/releases/tag/v0.1.0
