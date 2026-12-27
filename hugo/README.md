@@ -10,6 +10,8 @@ A build of [Hugo](https://gohugo.io) v0.170.0 with goldmark-citeproc, for sites 
 ./bin/hugo version    # hugo v0.170.0-<goldmark-citeproc commit> …
 ```
 
+The [releases](https://github.com/front-matter/goldmark-citeproc/releases) have a binary for Linux (amd64), built by `.github/workflows/release.yml` when a version is tagged.
+
 Everything else is stock Hugo, so this works as a drop-in replacement for the standard (non-extended) Hugo binary. To move to a newer Hugo, change the version in `go.mod` and run `./build.sh`. If `patch` fails, update `convert.go.patch`.
 
 ## Front matter

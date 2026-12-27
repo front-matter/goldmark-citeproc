@@ -1,0 +1,43 @@
+name: release
+
+# Builds Hugo with citations for a version tag and attaches it to the tag's
+# release, so that sites can download it instead of building it.
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  hugo:
+    name: release Hugo with citations
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: hugo/go.mod
+          cache-dependency-path: hugo/go.sum
+      - name: Build
+        env:
+          GOOS: linux
+          GOARCH: amd64
+        run: |
+          mkdir dist
+          ./hugo/build.sh "$PWD/dist/hugo"
+          cp LICENSE dist/
+          cp "$(cd hugo && go list -m -f '{{.Dir}}' github.com/gohugoio/hugo)/LICENSE" dist/LICENSE-hugo
+          archive="hugo-citeproc_${GITHUB_REF_NAME}_linux_amd64.tar.gz"
+          tar -czf "$archive" -C dist hugo LICENSE LICENSE-hugo
+          sha256sum "$archive" > checksums.txt
+          cat checksums.txt
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes \
+            "hugo-citeproc_${GITHUB_REF_NAME}_linux_amd64.tar.gz" checksums.txt
