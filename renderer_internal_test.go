@@ -63,3 +63,26 @@ func TestAffixRichText(t *testing.T) {
 		t.Error("nil placeholders")
 	}
 }
+
+func TestAffixPandocInlines(t *testing.T) {
+	for in, want := range map[string]string{
+		"H~2~O and E=mc^2^":          "H<sub>2</sub>O and E=mc<sup>2</sup>",
+		"^*a*^":                      "<sup><i>a</i></sup>",
+		`^a\ b^`:                     "<sup>a\u00a0b</sup>",
+		"^a b^":                      "^a b^",
+		"~~strike~~ x":               "strike x",
+		"^^ and ~":                   "^^ and ~",
+		"[nasa]{.smallcaps} reports": `<span style="font-variant:small-caps;">nasa</span> reports`,
+		"[*Nasa*]{.smallcaps}":       `<span style="font-variant:small-caps;"><i>Nasa</i></span>`,
+		"[iPhone]{.nocase}":          `<span class="nocase">iPhone</span>`,
+		"[other]{.x #y} text":        "other text",
+		"[not a span] {.x}":          "[not a span] {.x}",
+		"[a](u){.x}":                 "\U000F0000a\U000F0001{.x}",
+		`\^not\^`:                    "^not^",
+	} {
+		h := &placeholders{}
+		if got := affixRichText(in, h); got != want {
+			t.Errorf("affixRichText(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

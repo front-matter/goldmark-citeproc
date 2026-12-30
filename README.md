@@ -64,7 +64,7 @@ These follow Pandoc's rules:
 - Keys start with a letter, digit or `_`. Trailing punctuation is not part of the key (`@doe2020.`).
 - Locator labels are read with the locale's terms (`p.`, `chap.`, and in German `S.`, `Kap.`). A bare number is a page.
 - Citations may span lines.
-- Prefixes and suffixes are inline Markdown: `[*see* @doe2020, p. 3, **emphasis** added]`. Emphasis, code, links and autolinks work. CSL's own markup (`<i>`, `<b>`, `<sup>`, `<sub>`, `<span class="nocase">`, …) is kept, and other HTML is escaped. Block syntax (`# x`) stays text.
+- Prefixes and suffixes are inline Markdown: `[*see* @doe2020, p. 3, **emphasis** added]`. Emphasis, code, links and autolinks work, and so do Pandoc's superscript (`^2^`), subscript (`~2~`), small caps (`[nasa]{.smallcaps}`) and `[iPhone]{.nocase}`. Other spans keep their text; strikeout (`~~x~~`) too, since CSL can't express it. CSL's own markup (`<i>`, `<b>`, `<sup>`, `<sub>`, `<span class="nocase">`, …) is kept, and other HTML is escaped. Block syntax (`# x`) stays text.
 - These are not citations: email addresses (`me@example.org`), links (`[@doe](url)`), and Quarto cross-references (`@fig-1`, `[@tbl-2]`).
 
 An unknown key renders as **doe2020?** and is reported to the `WithWarnings` function as a `*citation.Warning` that includes the line number. Use `errors.Is(err, citation.ErrUnknownKey)` to find these.
@@ -155,7 +155,7 @@ The citations are resolved in an AST transformer, during Hugo's `Parse` step, an
 
 ## Not yet supported
 
-- Pandoc's superscript (`^2^`), subscript (`~2~`) and small caps (`[x]{.smallcaps}`) in prefixes and suffixes. Use CSL's tags (`<sup>2</sup>`) instead. Text that looks like a CSL tag is read as one, even if escaped (`&lt;i&gt;`), because CSL's rich text has no escape.
+- In prefixes and suffixes, text that looks like a CSL tag is read as one, even if escaped (`&lt;i&gt;`), because CSL's rich text has no escape.
 - Bracketed spans without a citation (`[text]{.x}`).
 - Output formats other than HTML.
 

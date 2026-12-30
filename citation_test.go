@@ -113,6 +113,9 @@ func TestCitations(t *testing.T) {
 			`<p>Text <span class="citation" data-cites="roe1999">(<a>x</a> <a href="#ref-roe1999" role="doc-biblioref">Roe, 1999</a>)</span>.</p>`},
 		{"emphasis in a narrative suffix", "As @roe1999 [p. 3, _my_ emphasis] shows.",
 			`<p>As <span class="citation" data-cites="roe1999"><a href="#ref-roe1999" role="doc-biblioref">Roe</a> (<a href="#ref-roe1999" role="doc-biblioref">1999, p. 3</a>, <i>my</i> emphasis)</span> shows.</p>`},
+		// Pandoc's superscript, subscript and small caps.
+		{"pandoc inlines in affixes", "Text [see H~2~O and E=mc^2^ in @roe1999, p. 3, [nasa]{.smallcaps}].",
+			`<p>Text <span class="citation" data-cites="roe1999">(see H<sub>2</sub>O and E=mc<sup>2</sup> in <a href="#ref-roe1999" role="doc-biblioref">Roe, 1999, p. 3</a>, <span style="font-variant:small-caps;">nasa</span>)</span>.</p>`},
 		// Block syntax stays text; an escaped asterisk is literal.
 		{"no blocks in affixes", `Text [# 1. \*not\* @roe1999].`,
 			`<p>Text <span class="citation" data-cites="roe1999">(# 1. *not* <a href="#ref-roe1999" role="doc-biblioref">Roe, 1999</a>)</span>.</p>`},
@@ -358,7 +361,7 @@ func TestConcurrent(t *testing.T) {
 func FuzzConvert(f *testing.F) {
 	for _, s := range []string{
 		"[@a]", "[see @a, p. 3; -@b]", "@a [p. 1]", "@{x}", "[@a\n@b]", "[[@a]]", `[\]@a]`, "[@a](x)", "@", "[@",
-		"[@a]{.x}", "*a [b* @a]{#i k=v}", "[[@a]{.in} *b]{.out}*", "[-@a]{}", "-@a", "[@a\n]{.x\n}",
+		"[@a]{.x}", "*a [b* @a]{#i k=v}", "[^x^ ~~y~~ [z]{.smallcaps} @a]", "[~a\\ ~ @a, ^[b]{.nocase}^]", "[[@a]{.in} *b]{.out}*", "[-@a]{}", "-@a", "[@a\n]{.x\n}",
 	} {
 		f.Add(s)
 	}

@@ -13,6 +13,9 @@ versions may change the API.
   **emphasis** added]`. Emphasis and strong emphasis are passed to citeproc
   as CSL rich text; code spans, links and autolinks are added to its
   output. Block syntax stays text.
+- Pandoc's superscript (`^2^`), subscript (`~2~`), small caps
+  (`[nasa]{.smallcaps}`) and `[iPhone]{.nocase}` in prefixes and suffixes,
+  as CSL rich text. Other spans, and strikeout, keep their text.
 - `Citation.HTML` returns the formatted citation with the code and links of
   its affixes, for custom renderers.
 - Pandoc's bracketed spans around citations, `[@doe2020]{.x #id key=v}`, as

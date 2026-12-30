@@ -14,17 +14,23 @@ import (
 )
 
 // affixParser parses a prefix or suffix as inline Markdown. It has no
-// block parsers but paragraphs, so "# x" or "1. x" stay text.
+// block parsers but paragraphs, so "# x" or "1. x" stay text. Pandoc's
+// ^superscript^, ~subscript~ and [x]{.smallcaps} spans are parsed too;
+// the span parser runs ahead of the link parser (200).
 var affixParser = sync.OnceValue(func() parser.Parser {
 	return parser.NewParser(
 		parser.WithBlockParsers(util.Prioritized(parser.NewParagraphParser(), 1000)),
-		parser.WithInlineParsers(parser.DefaultInlineParsers()...),
+		parser.WithInlineParsers(append(parser.DefaultInlineParsers(),
+			util.Prioritized(scriptParser{}, 500),
+			util.Prioritized(affixSpanParser{}, 150),
+		)...),
 	)
 })
 
 // affixRichText converts the Markdown of a prefix or suffix to the rich
 // text citeproc accepts in affixes, CSL's micro-HTML: emphasis becomes
-// <i>, strong emphasis <b>. Raw HTML is passed on, so CSL's tags (<i>,
+// <i>, strong emphasis <b>, and Pandoc's ^superscript^, ~subscript~ and
+// [x]{.smallcaps} <sup>, <sub> and small caps. Raw HTML is passed on, so CSL's tags (<i>,
 // <sup>, <span class="nocase">, …) work, and citeproc escapes any other.
 // Whitespace at either end is kept, as one space.
 //
@@ -44,7 +50,7 @@ func affixRichText(md string, h *placeholders) string {
 	if trimmed[0] != md[0] {
 		b.WriteByte(' ')
 	}
-	if !strings.ContainsAny(trimmed, "\\&*_`<[!\n") {
+	if !strings.ContainsAny(trimmed, "\\&*_`<[!^~\n") {
 		b.WriteString(trimmed) // no Markdown: the common case
 	} else {
 		src := []byte(trimmed)
@@ -101,6 +107,8 @@ func writeRich(b *strings.Builder, n ast.Node, src []byte, h *placeholders) {
 			b.WriteRune(h.link(c.Destination, c.Title))
 			writeRich(b, c, src, h)
 			b.WriteRune(h.add("</a>"))
+		case *affixMarkup:
+			b.WriteString(c.open + strings.TrimSpace(affixRichText(c.inner, h)) + c.close)
 		case *ast.RawHTML:
 			for i := range c.Segments.Len() {
 				seg := c.Segments.At(i)
