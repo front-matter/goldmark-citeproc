@@ -5,7 +5,7 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
 project uses [Semantic Versioning](https://semver.org/). Before v1.0.0, minor
 versions may change the API.
 
-## [Unreleased]
+## [0.2.0] - 2026-12-30
 
 ### Added
 
@@ -53,6 +53,6 @@ The first release.
 - Unknown keys render as **key?** and are reported as a `*Warning` with the
   line number, wrapping `ErrUnknownKey`.
 
-[Unreleased]: https://github.com/front-matter/goldmark-citeproc/compare/v0.1.1...HEAD
+[0.2.0]: https://github.com/front-matter/goldmark-citeproc/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/front-matter/goldmark-citeproc/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/front-matter/goldmark-citeproc/releases/tag/v0.1.0
