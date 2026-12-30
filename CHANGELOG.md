@@ -25,7 +25,6 @@ versions may change the API.
   handlers, get `data-`.
 - `-@doe2020` outside brackets, an in-text citation with the author
   suppressed: "(2020)".
-
 - CSL YAML bibliographies: `ParseYAML`, and `.yaml` and `.yml` files in
   Hugo's `bibliography`. As in Pandoc, text fields are Markdown.
 - Inline `references` in front matter: `ParseReferences`, and `references`
@@ -67,8 +66,7 @@ pages:
   is used, as in Pandoc, not the first.
 - `Cite.Prefix` and `Cite.Rest` hold the Markdown source; entities and
   backslash escapes are no longer resolved in them.
-- Requires the citeproc release with `PandocHTML`, `MergeItems`,
-  `Options.MarkMissing` and `Options.PandocCites`.
+- Requires citeproc v0.3.1.
 
 ### Fixed
 
