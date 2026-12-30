@@ -121,8 +121,22 @@ func (t *transformer) Transform(doc *ast.Document, reader text.Reader, pc parser
 		return
 	}
 
-	for _, n := range citations {
-		c := citeproc.Citation{Narrative: n.Narrative}
+	// A note style puts citations in footnotes, numbered together with
+	// the user's, and positions ("ibid.") follow the footnotes' order.
+	var ns *notes
+	order := make([]noteCite, len(citations))
+	for i, n := range citations {
+		order[i] = noteCite{n: n}
+	}
+	if style.IsNote() {
+		ns = planNotes(doc)
+		order = ns.cites
+	}
+	for _, nc := range order {
+		n := nc.n
+		// A narrative citation in a footnote is written whole, as part of
+		// the note's sentence.
+		c := citeproc.Citation{Narrative: n.Narrative && nc.fn == nil, NoteNumber: nc.note}
 		for _, ct := range n.Cites {
 			label, locator, suffix := splitRest(proc, ct.Rest)
 			c.Items = append(c.Items, citeproc.CitationItem{
@@ -149,9 +163,12 @@ func (t *transformer) Transform(doc *ast.Document, reader text.Reader, pc parser
 	bib := proc.Bibliography()
 	if cfg.SuppressBibliography || len(bib.Entries) == 0 {
 		removePlaceholder(placeholder)
-		return
+	} else {
+		insertBibliography(doc, placeholder, &Bibliography{bib: bib}, cfg.ReferenceSectionTitle, pc)
 	}
-	insertBibliography(doc, placeholder, &Bibliography{bib: bib}, cfg.ReferenceSectionTitle, pc)
+	if ns != nil {
+		ns.attach(doc, source) // after the bibliography, which the notes follow
+	}
 }
 
 // splitRest splits the text after a cite's key into a locator label,

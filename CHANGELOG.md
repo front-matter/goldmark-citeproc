@@ -5,6 +5,18 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
 project uses [Semantic Versioning](https://semver.org/). Before v1.0.0, minor
 versions may change the API.
 
+## [Unreleased]
+
+### Added
+
+- Note styles, such as `chicago-notes-bibliography`: citations in the text
+  move into footnotes of their own, numbered together with the document's
+  footnotes, as Pandoc does. The footnote reference follows punctuation,
+  a narrative citation leaves the author in the text, and citations in
+  the user's footnotes stay there, in parentheses. `Citation.IsNote`
+  reports a citation that was moved. Needs the citeproc release with
+  `Style.IsNote` and `RenderedCitation.NarrativeParts`.
+
 ## [0.1.1] - 2026-12-25
 
 ### Added
@@ -38,5 +50,6 @@ The first release.
 - Unknown keys render as **key?** and are reported as a `*Warning` with the
   line number, wrapping `ErrUnknownKey`.
 
+[Unreleased]: https://github.com/front-matter/goldmark-citeproc/compare/v0.1.1...HEAD
 [0.1.1]: https://github.com/front-matter/goldmark-citeproc/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/front-matter/goldmark-citeproc/releases/tag/v0.1.0

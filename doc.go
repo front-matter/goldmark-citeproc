@@ -35,6 +35,11 @@
 // Unknown keys render as "**key?**", as in Pandoc, and are reported to
 // the function set with WithWarnings as a *Warning wrapping ErrUnknownKey.
 //
-// Not supported yet: note styles (citations in footnotes), Markdown
-// inside prefixes and suffixes, and citation attributes ("[@doe]{.x}").
+// A note style (citeproc.Style.IsNote) moves each citation in the text
+// into a footnote of its own, numbered together with the document's
+// footnotes, as Pandoc does. A narrative citation leaves the author in
+// the text. Citations within footnotes stay there, in parentheses.
+//
+// Not supported yet: Markdown inside prefixes and suffixes, and citation
+// attributes ("[@doe]{.x}").
 package citation

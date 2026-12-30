@@ -2,6 +2,7 @@ package citation
 
 import (
 	"github.com/yuin/goldmark"
+	"github.com/yuin/goldmark/extension"
 	"github.com/yuin/goldmark/parser"
 	"github.com/yuin/goldmark/renderer"
 	"github.com/yuin/goldmark/util"
@@ -14,6 +15,9 @@ const (
 	parserPriority      = 150
 	transformerPriority = 100
 	rendererPriority    = 100
+	// footnoteRendererPriority is lower than the footnote extension's
+	// (500), so that its renderer, with the user's options, wins.
+	footnoteRendererPriority = 1000
 )
 
 // Extender is the goldmark extension. It is safe for concurrent use: the
@@ -39,7 +43,12 @@ func (e *Extender) Extend(m goldmark.Markdown) {
 		parser.WithInlineParsers(util.Prioritized(&citationParser{e}, parserPriority)),
 		parser.WithASTTransformers(util.Prioritized(&transformer{e}, transformerPriority)),
 	)
-	m.Renderer().AddOptions(renderer.WithNodeRenderers(util.Prioritized(&htmlRenderer{}, rendererPriority)))
+	m.Renderer().AddOptions(renderer.WithNodeRenderers(
+		util.Prioritized(&htmlRenderer{}, rendererPriority),
+		// Note styles put citations in footnotes; this renders them if
+		// the footnote extension is not used.
+		util.Prioritized(extension.NewFootnoteHTMLRenderer(), footnoteRendererPriority),
+	))
 }
 
 var configKey = parser.NewContextKey()

@@ -34,7 +34,22 @@ type Citation struct {
 	Narrative bool
 
 	rendered *citeproc.RenderedCitation
+	form     form
 }
+
+// form is how a Citation is rendered. With an in-text style, every
+// citation is formInline. A note style moves each citation in the text
+// into a new footnote: the node in the text becomes a formNoteRef, with
+// the footnote reference as its child, and the footnote holds a
+// formNoteText copy. Citations in the user's own footnotes are formInNote.
+type form int
+
+const (
+	formInline   form = iota
+	formNoteRef       // the author for a narrative citation, then the reference
+	formNoteText      // the footnote's text, capitalised
+	formInNote        // in a footnote: in parentheses, without the final period
+)
 
 // Kind implements ast.Node.
 func (n *Citation) Kind() ast.NodeKind { return KindCitation }
@@ -60,6 +75,11 @@ func (n *Citation) Dump(source []byte, level int) {
 		"Narrative": fmt.Sprint(n.Narrative),
 	}, nil)
 }
+
+// IsNote reports whether the citation was moved into a footnote, because
+// the style is a note style. Its children then hold the footnote
+// reference, and the footnote holds the formatted citation.
+func (n *Citation) IsNote() bool { return n.form == formNoteRef }
 
 // KindBibliography is the kind of Bibliography nodes.
 var KindBibliography = ast.NewNodeKind("Bibliography")

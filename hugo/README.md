@@ -21,7 +21,7 @@ Citations are off unless a page has a `bibliography` (or `citeproc: true`), so `
 | Key | Meaning |
 |---|---|
 | `bibliography` | CSL-JSON file(s), looked up in `assets/`, then in the project directory |
-| `csl` | an embedded style (`apa`, `modern-language-association`, `vancouver`) or a `.csl` file |
+| `csl` | an embedded style (`apa`, `chicago-notes-bibliography`, `modern-language-association`, `vancouver`) or a `.csl` file. A note style puts citations in footnotes |
 | `lang` | the locale, e.g. `de-DE` |
 | `nocite` | `"@*"` for all items, or `"@a, @b"` |
 | `link-citations`, `link-bibliography` | `true` by default |

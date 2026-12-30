@@ -84,6 +84,22 @@ or Pandoc's fenced div:
 
 Otherwise it is appended to the end of the document.
 
+### Note styles
+
+A note style, such as `chicago-notes-bibliography`, puts citations in footnotes, as Pandoc does:
+
+```markdown
+Open science is growing [@doe2020, 33]. @roe2019 disagrees.[^1]
+
+[^1]: A note citing [@roe2019, 5].
+```
+
+- A citation in the text becomes a footnote of its own. The space before it is dropped, and the footnote reference follows any punctuation after it: "growing.¹".
+- A narrative citation (`@roe2019`) leaves the author's name in the text, followed by the reference. The footnote has the rest of the citation.
+- A citation inside your own footnote stays where it is. It is written in parentheses, without the final period.
+- Citation footnotes and your own are numbered together, in document order. Positions follow that order: the first citation of an item is in full, later ones are short, and "ibid." if the style uses it.
+- The footnotes come after the bibliography. If the document uses goldmark's footnote extension (`extension.Footnote`, which Hugo turns on by default), its renderer and options apply to citation footnotes too. Without it, the extension renders them with the footnote extension's defaults.
+
 ### Options
 
 Options to `New` apply to every document. The names follow Pandoc's metadata keys.
@@ -125,7 +141,6 @@ The citations are resolved in an AST transformer, during Hugo's `Parse` step, an
 
 ## Not yet supported
 
-- Note styles (Chicago notes and others). These need citations turned into footnotes.
 - Markdown inside prefixes and suffixes. HTML entities and backslash escapes are resolved, and CSL's own markup (`<i>`, `<b>`, `<sup>`, `<sub>`) is kept. Other HTML is escaped.
 - Citation attributes (`[@doe2020]{.class}`).
 - Output formats other than HTML.
