@@ -35,3 +35,31 @@ func TestCapitalizeFirst(t *testing.T) {
 		}
 	}
 }
+
+func TestAffixRichText(t *testing.T) {
+	for in, want := range map[string]string{
+		"":                "",
+		"  ":              " ",
+		"see ":            "see ",
+		"\nsee\n":         " see ",
+		", *my* emphasis": ", <i>my</i> emphasis",
+		"***both***":      "<i><b>both</b></i>",
+		"a\n\nb":          "a b",
+		`a \_b\_ &amp; c`: "a _b_ & c",
+		"<sup>2</sup> x":  "<sup>2</sup> x",
+		"![alt](i.png)":   "alt",
+	} {
+		h := &placeholders{}
+		if got := affixRichText(in, h); got != want {
+			t.Errorf("affixRichText(%q) = %q, want %q", in, got, want)
+		}
+	}
+	h := &placeholders{}
+	got := h.expand(affixRichText("`x` y", h))
+	if got != "<code>x</code> y" {
+		t.Errorf("code = %q", got)
+	}
+	if (*placeholders)(nil).expand("a") != "a" {
+		t.Error("nil placeholders")
+	}
+}

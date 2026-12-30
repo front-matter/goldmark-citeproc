@@ -137,10 +137,11 @@ func (t *transformer) Transform(doc *ast.Document, reader text.Reader, pc parser
 		// A narrative citation in a footnote is written whole, as part of
 		// the note's sentence.
 		c := citeproc.Citation{Narrative: n.Narrative && nc.fn == nil, NoteNumber: nc.note}
+		n.affixes = &placeholders{}
 		for _, ct := range n.Cites {
 			label, locator, suffix := splitRest(proc, ct.Rest)
 			c.Items = append(c.Items, citeproc.CitationItem{
-				Key: ct.Key, Prefix: ct.Prefix, Suffix: suffix,
+				Key: ct.Key, Prefix: affixRichText(ct.Prefix, n.affixes), Suffix: affixRichText(suffix, n.affixes),
 				Label: label, Locator: locator, SuppressAuthor: ct.SuppressAuthor,
 			})
 		}
@@ -189,7 +190,7 @@ func splitRest(p *citeproc.Processor, rest string) (label, locator, suffix strin
 	if strings.TrimSpace(suffix) == "" {
 		suffix = ""
 	}
-	return label, locator, suffix
+	return unescape(label), unescape(locator), suffix
 }
 
 // isPlaceholder reports whether n marks where the bibliography goes.

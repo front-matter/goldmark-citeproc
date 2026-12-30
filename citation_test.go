@@ -101,6 +101,23 @@ func TestCitations(t *testing.T) {
 			`<p>Text <span class="citation" data-cites="roe1999">(&#60;script&#62;x&#60;/script&#62;&#60;b onclick="x"&#62;y&#60;/b&#62; <a href="#ref-roe1999" role="doc-biblioref">Roe, 1999</a>)</span>.</p>`},
 		{"entities and escapes in affixes", `Text [this &amp; \[that\] @roe1999, p. 3 &lt;3].`,
 			`<p>Text <span class="citation" data-cites="roe1999">(this &#38; [that] <a href="#ref-roe1999" role="doc-biblioref">Roe, 1999, p. 3</a> &#60;3)</span>.</p>`},
+		// Markdown in prefixes and suffixes.
+		{"emphasis in affixes", "Text [*see* @roe1999, p. 3, **emphasis** added].",
+			`<p>Text <span class="citation" data-cites="roe1999">(<i>see</i> <a href="#ref-roe1999" role="doc-biblioref">Roe, 1999, p. 3</a>, <b>emphasis</b> added)</span>.</p>`},
+		// Code and links, which CSL lacks, as Pandoc writes them.
+		{"code and link in affixes", "Text [`a<b` and [a *link*](<https://example.org/a b> \"T\") @roe1999].",
+			`<p>Text <span class="citation" data-cites="roe1999">(<code>a&lt;b</code> and <a href="https://example.org/a%20b" title="T">a <i>link</i></a> <a href="#ref-roe1999" role="doc-biblioref">Roe, 1999</a>)</span>.</p>`},
+		{"autolinks in affixes", "Text [<https://example.org> or <me@example.org> @roe1999].",
+			`<p>Text <span class="citation" data-cites="roe1999">(<a href="https://example.org">https://example.org</a> or <a href="mailto:me@example.org">me@example.org</a> <a href="#ref-roe1999" role="doc-biblioref">Roe, 1999</a>)</span>.</p>`},
+		{"dangerous link in affix", "Text [[x](javascript:alert(1)) @roe1999].",
+			`<p>Text <span class="citation" data-cites="roe1999">(<a>x</a> <a href="#ref-roe1999" role="doc-biblioref">Roe, 1999</a>)</span>.</p>`},
+		{"emphasis in a narrative suffix", "As @roe1999 [p. 3, _my_ emphasis] shows.",
+			`<p>As <span class="citation" data-cites="roe1999"><a href="#ref-roe1999" role="doc-biblioref">Roe</a> (<a href="#ref-roe1999" role="doc-biblioref">1999, p. 3</a>, <i>my</i> emphasis)</span> shows.</p>`},
+		// Block syntax stays text; an escaped asterisk is literal.
+		{"no blocks in affixes", `Text [# 1. \*not\* @roe1999].`,
+			`<p>Text <span class="citation" data-cites="roe1999">(# 1. *not* <a href="#ref-roe1999" role="doc-biblioref">Roe, 1999</a>)</span>.</p>`},
+		{"emphasis across lines", "Text [*see\nalso* @roe1999].",
+			`<p>Text <span class="citation" data-cites="roe1999">(<i>see also</i> <a href="#ref-roe1999" role="doc-biblioref">Roe, 1999</a>)</span>.</p>`},
 		{"citation across lines", "Text [see\n@roe1999, p. 3].",
 			`<p>Text <span class="citation" data-cites="roe1999">(see <a href="#ref-roe1999" role="doc-biblioref">Roe, 1999, p. 3</a>)</span>.</p>`},
 		{"unknown key", "Text [@nope].",

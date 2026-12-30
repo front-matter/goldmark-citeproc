@@ -70,7 +70,6 @@ func parseNarrative(block text.Reader) ast.Node {
 	if len(rest) > skip && rest[skip] == '[' {
 		if inner, end, ok := scanBracket(rest[skip:]); ok && !strings.Contains(inner, "@") && !isLinkAfter(rest[skip+end:]) {
 			inner = strings.TrimSpace(inner)
-			inner = unescape(inner)
 			if strings.HasPrefix(inner, "{") || strings.HasPrefix(inner, ",") {
 				cite.Rest = inner
 			} else {
@@ -206,19 +205,19 @@ func parseCite(s string) (Cite, bool) {
 		if key == "" {
 			return Cite{}, false
 		}
-		c := Cite{Key: key, Rest: unescape(strings.TrimRightFunc(s[at+n:], unicode.IsSpace))}
+		c := Cite{Key: key, Rest: strings.TrimRightFunc(s[at+n:], unicode.IsSpace)}
 		prefix := s[:at]
 		if strings.HasSuffix(prefix, "-") {
 			c.SuppressAuthor = true
 			prefix = prefix[:len(prefix)-1]
 		}
-		c.Prefix = unescape(strings.TrimLeftFunc(prefix, unicode.IsSpace))
+		c.Prefix = strings.TrimLeftFunc(prefix, unicode.IsSpace)
 		return c, true
 	}
 	return Cite{}, false
 }
 
-// unescape resolves backslash escapes and entities in a prefix or suffix,
+// unescape resolves backslash escapes and entities in a locator or text,
 // as Markdown text; citeproc escapes the result again for HTML.
 func unescape(s string) string {
 	if !strings.ContainsAny(s, `\&`) {

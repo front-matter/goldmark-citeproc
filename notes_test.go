@@ -190,6 +190,25 @@ func TestCitationIsNote(t *testing.T) {
 	}
 }
 
+func TestCitationHTML(t *testing.T) {
+	m := goldmark.New(goldmark.WithExtensions(citation.New(citation.WithItems(testItems(t)), citation.WithLinkCitations(false))))
+	src := []byte("Text [see `x` @roe1999].")
+	doc := m.Parser().Parse(text.NewReader(src))
+	var got []string
+	_ = ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
+		if c, ok := n.(*citation.Citation); ok && entering {
+			got = append(got, c.HTML())
+		}
+		return ast.WalkContinue, nil
+	})
+	if len(got) != 1 || got[0] != "(see <code>x</code> Roe, 1999)" {
+		t.Errorf("HTML() = %q", got)
+	}
+	if (&citation.Citation{}).HTML() != "" {
+		t.Error("HTML() of an unrendered citation is not empty")
+	}
+}
+
 // FuzzNotes converts with a note style and footnotes, which move nodes.
 func FuzzNotes(f *testing.F) {
 	for _, s := range []string{
@@ -210,4 +229,12 @@ func FuzzNotes(f *testing.F) {
 			t.Fatal(err)
 		}
 	})
+}
+
+func TestNotesAffixMarkdown(t *testing.T) {
+	got, _ := convertNotes(t, "Text [*see* @roe1999, 3, [online](https://example.org)].", false)
+	want := `<i>See</i> Rick Roe, “An Article,” <i>Journal</i>, 1999, 3, <a href="https://example.org">online</a>.`
+	if notes := noteTexts(got); notes["1"] != want {
+		t.Errorf("note\n%s\nwant\n%s", notes["1"], want)
+	}
 }

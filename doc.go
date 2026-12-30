@@ -40,6 +40,10 @@
 // footnotes, as Pandoc does. A narrative citation leaves the author in
 // the text. Citations within footnotes stay there, in parentheses.
 //
-// Not supported yet: Markdown inside prefixes and suffixes, and citation
-// attributes ("[@doe]{.x}").
+// Prefixes and suffixes are inline Markdown: "[*see* @doe2020, p. 3,
+// **emphasis** added]". Emphasis is passed to citeproc as CSL rich text;
+// code and links, which CSL lacks, are added to its output. Custom
+// renderers get the result from Citation.HTML.
+//
+// Not supported yet: citation attributes ("[@doe]{.x}").
 package citation

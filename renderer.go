@@ -38,7 +38,7 @@ func (r *htmlRenderer) renderCitation(w util.BufWriter, _ []byte, node ast.Node,
 		_, err := w.WriteString(openSpan(n))
 		if err == nil && n.Narrative && n.rendered != nil {
 			author, _ := n.rendered.NarrativeParts(citeproc.HTML)
-			_, err = w.WriteString(author)
+			_, err = w.WriteString(n.affixes.expand(author))
 		}
 		return ast.WalkContinue, err // the children hold the footnote reference
 	}
@@ -57,7 +57,7 @@ func (r *htmlRenderer) renderCitation(w util.BufWriter, _ []byte, node ast.Node,
 		fmt.Fprintf(&b, "<strong>%s?</strong>", html.EscapeString(k))
 	}
 	if n.rendered != nil {
-		b.WriteString(citationHTML(n))
+		b.WriteString(n.affixes.expand(citationHTML(n)))
 	}
 	if n.form != formNoteText {
 		b.WriteString("</span>")

@@ -12,10 +12,10 @@ import (
 type Cite struct {
 	// Key is the citation key, without "@" or braces.
 	Key string
-	// Prefix is the text before the key ("see " in "[see @doe2020]").
+	// Prefix is the Markdown before the key ("see " in "[see @doe2020]").
 	Prefix string
-	// Rest is the text after the key: a locator and suffix, as in
-	// ", pp. 33-35, emphasis added" or "{ii, A}". The transformer splits
+	// Rest is the Markdown after the key: a locator and suffix, as in
+	// ", pp. 33-35, *emphasis* added" or "{ii, A}". The transformer splits
 	// it with the locale's locator terms.
 	Rest string
 	// SuppressAuthor is set for "[-@doe2020]".
@@ -35,6 +35,7 @@ type Citation struct {
 
 	rendered *citeproc.RenderedCitation
 	form     form
+	affixes  *placeholders // code and links in the prefixes and suffixes
 }
 
 // form is how a Citation is rendered. With an in-text style, every
@@ -65,8 +66,19 @@ func (n *Citation) Keys() []string {
 
 // Rendered returns the formatted citation, or nil before the transformer
 // has run (or if processing failed). Custom renderers use it with
-// RenderedCitation.Format and RenderedCitation.Missing.
+// RenderedCitation.Missing, and HTML for the formatted citation.
 func (n *Citation) Rendered() *citeproc.RenderedCitation { return n.rendered }
+
+// HTML returns the formatted citation, citeproc's HTML with the code and
+// links of the prefixes and suffixes, or "" if there is none. Use it
+// instead of Rendered().Format(citeproc.HTML), which has placeholders
+// for them.
+func (n *Citation) HTML() string {
+	if n.rendered == nil {
+		return ""
+	}
+	return n.affixes.expand(n.rendered.Format(citeproc.HTML))
+}
 
 // Dump implements ast.Node.
 func (n *Citation) Dump(source []byte, level int) {

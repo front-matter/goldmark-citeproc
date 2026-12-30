@@ -123,7 +123,7 @@ func (ns *notes) attach(doc *ast.Document, source []byte) {
 		if !n.Narrative {
 			movePunctuation(n, source)
 		}
-		text := &Citation{Cites: n.Cites, Narrative: n.Narrative, rendered: n.rendered, form: formNoteText}
+		text := &Citation{Cites: n.Cites, Narrative: n.Narrative, rendered: n.rendered, affixes: n.affixes, form: formNoteText}
 		p := ast.NewParagraph()
 		p.AppendChild(p, text)
 		fn := east.NewFootnote(nil)
