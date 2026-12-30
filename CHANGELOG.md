@@ -14,8 +14,11 @@ versions may change the API.
   footnotes, as Pandoc does. The footnote reference follows punctuation,
   a narrative citation leaves the author in the text, and citations in
   the user's footnotes stay there, in parentheses. `Citation.IsNote`
-  reports a citation that was moved. Needs the citeproc release with
-  `Style.IsNote` and `RenderedCitation.NarrativeParts`.
+  reports a citation that was moved.
+
+### Changed
+
+- Requires citeproc v0.3.0.
 
 ## [0.1.1] - 2026-12-25
 

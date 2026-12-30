@@ -237,8 +237,8 @@ github.com/fortytw2/leaktest v1.3.0 h1:u8491cBMTQ8ft8aeV+adlcytMZylmA5nnwwkRZjI8
 github.com/fortytw2/leaktest v1.3.0/go.mod h1:jDsjWgpAGjm2CA7WthBh/CdZYEPF31XHquHwclZch5g=
 github.com/frankban/quicktest v1.14.6 h1:7Xjx+VpznH+oBnejlPUj8oUpdxnVs4f8XU8WnHkI4W8=
 github.com/frankban/quicktest v1.14.6/go.mod h1:4ptaffx2x8+WTWXmUCuVU6aPUX1/Mz7zb5vbUoiM6w0=
-github.com/front-matter/citeproc v0.2.1 h1:YbqSvVvxhIiggkPcNDyBSBJTM8p6HPRt6V3b+ujF99E=
-github.com/front-matter/citeproc v0.2.1/go.mod h1:NAkvAyzMx6mZCILurh5H2m57XMe+BOCZwAmRg3GeGtU=
+github.com/front-matter/citeproc v0.3.0 h1:3m6NT6T7MYh/QCBHs3ChCuW/IzO/7lzsPmDQhJ4kMGA=
+github.com/front-matter/citeproc v0.3.0/go.mod h1:NAkvAyzMx6mZCILurh5H2m57XMe+BOCZwAmRg3GeGtU=
 github.com/fsnotify/fsnotify v1.10.1 h1:b0/UzAf9yR5rhf3RPm9gf3ehBPpf0oZKIjtpKrx59Ho=
 github.com/fsnotify/fsnotify v1.10.1/go.mod h1:TLheqan6HD6GBK6PrDWyDPBaEV8LspOxvPSjC+bVfgo=
 github.com/getkin/kin-openapi v0.153.0 h1:Qo4qWW+Pj8o90LUTE6MDyG5TJAtWnfvrcWOBcWg7eBw=
