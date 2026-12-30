@@ -214,6 +214,7 @@ func FuzzNotes(f *testing.F) {
 	for _, s := range []string{
 		"Text [@doe2020a].", "@roe1999 [5] says[^1].\n\n[^1]: As @roe1999 writes [@doe2020a].",
 		"[^a]: [@roe1999]\n\nText[^a] [@roe1999]", "x\n[@roe1999]\n.", "[^1]: [@a]\n", "a [@roe1999] [@roe1999]; b",
+		"[@roe1999]{.x}.", "x [-@roe1999]{.y}, [^1]\n\n[^1]: [*a* @roe1999]{.z}",
 	} {
 		f.Add(s)
 	}

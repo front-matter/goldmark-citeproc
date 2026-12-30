@@ -35,26 +35,58 @@ var crossRefRe = regexp.MustCompile(`^(?:fig|tbl|sec|eq|lst|thm|lem|cor|prp|cnj|
 type citationParser struct{ e *Extender }
 
 // Trigger implements parser.InlineParser.
-func (p *citationParser) Trigger() []byte { return []byte{'[', '@'} }
+func (p *citationParser) Trigger() []byte { return []byte{'[', ']', '@', '-'} }
 
 // Parse implements parser.InlineParser.
-func (p *citationParser) Parse(_ ast.Node, block text.Reader, pc parser.Context) ast.Node {
+func (p *citationParser) Parse(parent ast.Node, block text.Reader, pc parser.Context) ast.Node {
 	if p.e.cachedConfig(pc).Disabled {
 		return nil
 	}
-	if block.Peek() == '@' {
+	switch block.Peek() {
+	case '@':
+		if !startsWord(parent, block) {
+			return nil
+		}
 		return parseNarrative(block)
+	case '-':
+		// "-@doe2020", in-text with the author suppressed: "(2020)".
+		if line, _ := block.PeekLine(); len(line) < 2 || line[1] != '@' || !startsWord(parent, block) {
+			return nil
+		}
+		l, seg := block.Position()
+		block.Advance(1)
+		n, ok := parseNarrative(block).(*Citation)
+		if !ok {
+			block.SetPosition(l, seg)
+			return nil
+		}
+		n.Narrative = false
+		n.Cites[0].SuppressAuthor = true
+		return n
+	case ']':
+		return closeSpan(block, pc)
+	}
+	if n := openSpan(block, pc); n != nil {
+		return n
 	}
 	return parseBracketed(block)
 }
 
+// startsWord reports whether the "@" (or "-@") at the reader's position
+// may start an in-text citation. After a word character or most
+// punctuation it can't: me@example.org, or the "@" in a link label
+// "[@doe](url)". It can at the start of a span, "[@doe]{.x}".
+func startsWord(parent ast.Node, block text.Reader) bool {
+	prev := block.PrecendingCharacter()
+	if unicode.IsSpace(prev) || prev == '(' {
+		return true
+	}
+	_, ok := parent.LastChild().(*spanStart)
+	return ok && prev == '['
+}
+
 // parseNarrative parses the in-text "@key" and "@key [p. 33]".
 func parseNarrative(block text.Reader) ast.Node {
-	// "@" after a word character or most punctuation is not a citation:
-	// me@example.org, or the "@" in a link label "[@doe](url)".
-	if prev := block.PrecendingCharacter(); !unicode.IsSpace(prev) && prev != '(' {
-		return nil
-	}
 	line, _ := block.PeekLine()
 	key, n := scanKey(line)
 	if key == "" {

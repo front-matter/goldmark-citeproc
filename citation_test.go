@@ -358,6 +358,7 @@ func TestConcurrent(t *testing.T) {
 func FuzzConvert(f *testing.F) {
 	for _, s := range []string{
 		"[@a]", "[see @a, p. 3; -@b]", "@a [p. 1]", "@{x}", "[@a\n@b]", "[[@a]]", `[\]@a]`, "[@a](x)", "@", "[@",
+		"[@a]{.x}", "*a [b* @a]{#i k=v}", "[[@a]{.in} *b]{.out}*", "[-@a]{}", "-@a", "[@a\n]{.x\n}",
 	} {
 		f.Add(s)
 	}

@@ -65,6 +65,7 @@ func (t *transformer) Transform(doc *ast.Document, reader text.Reader, pc parser
 	if cfg.Disabled {
 		return
 	}
+	buildSpans(doc)
 	source := reader.Source()
 	warn := func(w *Warning) {
 		if cfg.Warn != nil {

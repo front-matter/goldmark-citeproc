@@ -15,6 +15,13 @@ versions may change the API.
   output. Block syntax stays text.
 - `Citation.HTML` returns the formatted citation with the code and links of
   its affixes, for custom renderers.
+- Pandoc's bracketed spans around citations, `[@doe2020]{.x #id key=v}`, as
+  `Span` nodes: `<span id="id" class="x" data-key="v">Doe (2020)</span>`. As
+  in Pandoc, the citation inside is in-text, and the span binds tighter
+  than emphasis. Attribute names that aren't HTML attributes, and event
+  handlers, get `data-`.
+- `-@doe2020` outside brackets, an in-text citation with the author
+  suppressed: "(2020)".
 
 ### Changed
 

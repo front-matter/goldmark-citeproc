@@ -52,11 +52,12 @@ The HTML uses Pandoc's classes and ids, so CSS written for Pandoc output works. 
 | `[@doe2020]` | (Doe, 2020) |
 | `[@doe2020; @roe1999]` | (Doe, 2020; Roe, 1999) |
 | `[see @doe2020, pp. 33-35, emphasis added]` | (see Doe, 2020, pp. 33–35, emphasis added) |
-| `[-@doe2020]` | (2020) |
+| `[-@doe2020]` or `-@doe2020` | (2020) |
 | `@doe2020` | Doe (2020) |
 | `@doe2020 [chap. 3]` | Doe (2020, Chapter 3) |
 | `[@doe2020{ii, A}]` | braces force a locator |
 | `@{https://doi.org/10.5555/1}` | a key with other characters |
+| `[@doe2020]{.x #id key=v}` | `<span id="id" class="x" data-key="v">Doe (2020)</span>`, a span |
 
 These follow Pandoc's rules:
 
@@ -84,6 +85,18 @@ or Pandoc's fenced div:
 ```
 
 Otherwise it is appended to the end of the document.
+
+### Spans
+
+Pandoc has no attributes on citations. It reads `[@doe2020]{.x}` as a bracketed span, `[...]{attributes}`, around an in-text citation, and so does this extension:
+
+```markdown
+[@doe2020]{.x #id key=v}      → <span id="id" class="x" data-key="v">Doe (2020)</span>
+[see @doe2020, p. 3]{.x}      → <span class="x">see Doe (2020), p. 3</span>
+[-@doe2020]{lang=de}          → <span lang="de">(2020)</span>
+```
+
+The brackets belong to the span, so the citation inside is in-text, not parenthetical. The span's content is Markdown, and the span binds tighter than emphasis around it, as a link does. Attribute names that are not HTML attributes get `data-` (`key=v` becomes `data-key="v"`), and so do event handlers (`onclick`), so that a span can't run scripts. Only spans that contain a citation are parsed; `[text]{.x}` stays text. The `{` must follow the `]` directly.
 
 ### Note styles
 
@@ -143,7 +156,7 @@ The citations are resolved in an AST transformer, during Hugo's `Parse` step, an
 ## Not yet supported
 
 - Pandoc's superscript (`^2^`), subscript (`~2~`) and small caps (`[x]{.smallcaps}`) in prefixes and suffixes. Use CSL's tags (`<sup>2</sup>`) instead. Text that looks like a CSL tag is read as one, even if escaped (`&lt;i&gt;`), because CSL's rich text has no escape.
-- Citation attributes (`[@doe2020]{.class}`).
+- Bracketed spans without a citation (`[text]{.x}`).
 - Output formats other than HTML.
 
 ## License

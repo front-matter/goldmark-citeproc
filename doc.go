@@ -45,5 +45,8 @@
 // code and links, which CSL lacks, are added to its output. Custom
 // renderers get the result from Citation.HTML.
 //
-// Not supported yet: citation attributes ("[@doe]{.x}").
+// Pandoc's bracketed spans that contain a citation, "[@doe2020]{.x}",
+// become Span nodes with the attributes: in Pandoc, the brackets belong to
+// the span and the citation is in-text. "-@doe2020" is an in-text
+// citation with the author suppressed.
 package citation

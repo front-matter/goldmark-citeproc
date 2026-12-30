@@ -21,6 +21,56 @@ type htmlRenderer struct{}
 func (r *htmlRenderer) RegisterFuncs(reg renderer.NodeRendererFuncRegisterer) {
 	reg.Register(KindCitation, r.renderCitation)
 	reg.Register(KindBibliography, r.renderBibliography)
+	reg.Register(KindSpan, r.renderSpan)
+}
+
+// renderSpan writes a bracketed span as Pandoc does: the id, the classes,
+// then the other attributes, with "data-" before names that are not HTML
+// attributes ("key=v" is data-key="v"). Event handlers ("onclick") get
+// the prefix too, so that a span can't run scripts.
+func (r *htmlRenderer) renderSpan(w util.BufWriter, _ []byte, node ast.Node, entering bool) (ast.WalkStatus, error) {
+	if !entering {
+		_, err := w.WriteString("</span>")
+		return ast.WalkContinue, err
+	}
+	var b strings.Builder
+	b.WriteString("<span")
+	attrs := node.Attributes()
+	for _, first := range []string{"id", "class"} {
+		if v, ok := node.AttributeString(first); ok {
+			fmt.Fprintf(&b, ` %s="%s"`, first, html.EscapeString(attributeValue(v)))
+		}
+	}
+	for _, a := range attrs {
+		name := string(a.Name)
+		if name == "id" || name == "class" {
+			continue
+		}
+		fmt.Fprintf(&b, ` %s="%s"`, html.EscapeString(htmlAttributeName(name)), html.EscapeString(attributeValue(a.Value)))
+	}
+	b.WriteByte('>')
+	_, err := w.WriteString(b.String())
+	return ast.WalkContinue, err
+}
+
+// htmlAttributes are the global HTML attributes that Pandoc writes under
+// their own name.
+var htmlAttributes = map[string]bool{
+	"accesskey": true, "autocapitalize": true, "autofocus": true, "contenteditable": true,
+	"dir": true, "draggable": true, "enterkeyhint": true, "hidden": true, "inert": true,
+	"inputmode": true, "is": true, "itemid": true, "itemprop": true, "itemref": true,
+	"itemscope": true, "itemtype": true, "lang": true, "nonce": true, "popover": true,
+	"role": true, "slot": true, "spellcheck": true, "style": true, "tabindex": true,
+	"title": true, "translate": true,
+}
+
+// htmlAttributeName returns the name to write attribute name under.
+func htmlAttributeName(name string) string {
+	lower := strings.ToLower(name)
+	if htmlAttributes[lower] || strings.HasPrefix(lower, "data-") || strings.HasPrefix(lower, "aria-") {
+		return name
+	}
+	return "data-" + name
 }
 
 // renderCitation writes <span class="citation" data-cites="…">. Unknown
@@ -35,7 +85,7 @@ func (r *htmlRenderer) renderCitation(w util.BufWriter, _ []byte, node ast.Node,
 			_, err := w.WriteString("</span>")
 			return ast.WalkContinue, err
 		}
-		_, err := w.WriteString(openSpan(n))
+		_, err := w.WriteString(citationSpanTag(n))
 		if err == nil && n.Narrative && n.rendered != nil {
 			author, _ := n.rendered.NarrativeParts(citeproc.HTML)
 			_, err = w.WriteString(n.affixes.expand(author))
@@ -47,7 +97,7 @@ func (r *htmlRenderer) renderCitation(w util.BufWriter, _ []byte, node ast.Node,
 	}
 	var b strings.Builder
 	if n.form != formNoteText {
-		b.WriteString(openSpan(n))
+		b.WriteString(citationSpanTag(n))
 	}
 	missing := n.Keys()
 	if n.rendered != nil {
@@ -66,7 +116,7 @@ func (r *htmlRenderer) renderCitation(w util.BufWriter, _ []byte, node ast.Node,
 	return ast.WalkSkipChildren, err
 }
 
-func openSpan(n *Citation) string {
+func citationSpanTag(n *Citation) string {
 	return fmt.Sprintf(`<span class="citation" data-cites="%s">`, html.EscapeString(strings.Join(n.Keys(), " ")))
 }
 
