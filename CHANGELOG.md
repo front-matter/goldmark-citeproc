@@ -26,6 +26,11 @@ versions may change the API.
 - `-@doe2020` outside brackets, an in-text citation with the author
   suppressed: "(2020)".
 
+- CSL YAML bibliographies: `ParseYAML`, and `.yaml` and `.yml` files in
+  Hugo's `bibliography`. As in Pandoc, text fields are Markdown.
+- Inline `references` in front matter: `ParseReferences`, and `references`
+  in Hugo, which turns citations on. An inline reference replaces one with
+  the same key in the `bibliography`.
 - `WithNotesAfterPunctuation` (`notes-after-punctuation` in Hugo front
   matter). Off, a footnote reference stays before the punctuation that
   follows it: "growing¹.".
@@ -58,10 +63,12 @@ pages:
   in the text ("Doe,¹").
 - `data-entry-spacing` and `data-line-spacing` are written only if the
   style sets them to other than 1.
+- In Hugo, if several `bibliography` files have the same key, the last one
+  is used, as in Pandoc, not the first.
 - `Cite.Prefix` and `Cite.Rest` hold the Markdown source; entities and
   backslash escapes are no longer resolved in them.
-- Requires the citeproc release with `PandocHTML`, `Options.MarkMissing`
-  and `Options.PandocCites`.
+- Requires the citeproc release with `PandocHTML`, `MergeItems`,
+  `Options.MarkMissing` and `Options.PandocCites`.
 
 ### Fixed
 

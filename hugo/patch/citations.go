@@ -5,11 +5,11 @@ package goldmark
 
 import (
 	"bytes"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"strings"
 	"sync"
@@ -57,10 +57,12 @@ func setCitationOptions(pc parser.Context, dctx converter.DocumentContext, pcfg 
 }
 
 // citationOptions maps front matter to options. It returns nil if the page
-// doesn't use citations: it needs a bibliography, or citeproc: true.
+// doesn't use citations: it needs a bibliography, inline references, or
+// citeproc: true.
 // Paths are looked up in assets/, then in the project directory.
 func citationOptions(params hmaps.Params, workDir string, warn func(error)) ([]citation.Option, error) {
-	enabled := params["bibliography"] != nil
+	references := inlineReferences(params["references"])
+	enabled := params["bibliography"] != nil || references != nil
 	if v, ok := params["citeproc"].(bool); ok {
 		enabled = v
 	}
@@ -69,11 +71,25 @@ func citationOptions(params hmaps.Params, workDir string, warn func(error)) ([]c
 	}
 	opts := []citation.Option{citation.WithDisabled(false)}
 
+	var items *citeproc.Items
 	if paths := stringList(params["bibliography"]); len(paths) > 0 {
-		items, err := loadItems(workDir, paths, warn)
+		var err error
+		if items, err = loadItems(workDir, paths, warn); err != nil {
+			return nil, err
+		}
+	}
+	if references != nil {
+		inline, err := citation.ParseReferences(references)
 		if err != nil {
 			return nil, err
 		}
+		for _, w := range inline.Warnings() {
+			warn(fmt.Errorf("references: %w", w))
+		}
+		// As in Pandoc, an inline reference replaces one of the files.
+		items = citeproc.MergeItems(items, inline)
+	}
+	if items != nil {
 		opts = append(opts, citation.WithItems(items))
 	}
 	if csl, ok := params["csl"].(string); ok && csl != "" {
@@ -103,6 +119,26 @@ func citationOptions(params hmaps.Params, workDir string, warn func(error)) ([]c
 		opts = append(opts, citation.WithReferenceSectionTitle(title))
 	}
 	return opts, nil
+}
+
+// inlineReferences returns v, Pandoc's inline references, if it is a list
+// that starts with a mapping with an id; another "references" key of a
+// site is not ours.
+func inlineReferences(v any) any {
+	rv := reflect.ValueOf(v)
+	if rv.Kind() != reflect.Slice || rv.Len() == 0 {
+		return nil
+	}
+	first := reflect.ValueOf(rv.Index(0).Interface())
+	if first.Kind() != reflect.Map {
+		return nil
+	}
+	for _, k := range first.MapKeys() {
+		if strings.EqualFold(fmt.Sprint(k.Interface()), "id") {
+			return v
+		}
+	}
+	return nil
 }
 
 // stringList reads a front matter value that is a string or a list of
@@ -191,7 +227,7 @@ type itemsEntry struct {
 	err   error
 }
 
-// loadItems parses the CSL-JSON files of a bibliography as one item set.
+// loadItems parses the files of a bibliography as one item set.
 func loadItems(workDir string, paths []string, warn func(error)) (*citeproc.Items, error) {
 	var files, key []string
 	for _, path := range paths {
@@ -209,49 +245,36 @@ func loadItems(workDir string, paths []string, warn func(error)) (*citeproc.Item
 	v, _ := itemsCache.LoadOrStore(strings.Join(key, "|"), &itemsEntry{})
 	e := v.(*itemsEntry)
 	e.once.Do(func() {
-		e.items, e.err = parseItems(files)
-		if e.err == nil {
-			for _, w := range e.items.Warnings() {
-				warn(fmt.Errorf("bibliography: %w", w))
-			}
-		}
+		e.items, e.err = parseItems(files, warn)
 	})
 	return e.items, e.err
 }
 
-// parseItems parses CSL-JSON files, joining their arrays.
-func parseItems(files []string) (*citeproc.Items, error) {
-	if len(files) == 1 {
-		f, err := os.Open(files[0])
-		if err != nil {
-			return nil, fmt.Errorf("bibliography: %w", err)
-		}
-		defer f.Close() //nolint:errcheck // read-only file
-		items, err := citeproc.ParseItems(f)
-		if err != nil {
-			return nil, fmt.Errorf("bibliography %s: %w", files[0], err)
-		}
-		return items, nil
-	}
-	var all []json.RawMessage
+// parseItems parses CSL-JSON and CSL YAML (.yaml, .yml) files and joins
+// them. As in Pandoc, the last file that has a key is used for it.
+func parseItems(files []string, warn func(error)) (*citeproc.Items, error) {
+	var sets []*citeproc.Items
 	for _, p := range files {
 		data, err := os.ReadFile(p)
 		if err != nil {
 			return nil, fmt.Errorf("bibliography: %w", err)
 		}
-		var arr []json.RawMessage
-		if err := json.Unmarshal(data, &arr); err != nil {
+		parse := citeproc.ParseItems
+		switch strings.ToLower(filepath.Ext(p)) {
+		case ".yaml", ".yml":
+			parse = citation.ParseYAML
+		}
+		items, err := parse(bytes.NewReader(data))
+		if err != nil {
 			return nil, fmt.Errorf("bibliography %s: %w", p, err)
 		}
-		all = append(all, arr...)
+		for _, w := range items.Warnings() {
+			warn(fmt.Errorf("bibliography %s: %w", filepath.Base(p), w))
+		}
+		sets = append(sets, items)
 	}
-	data, err := json.Marshal(all)
-	if err != nil {
-		return nil, fmt.Errorf("bibliography: %w", err)
+	if len(sets) == 1 {
+		return sets[0], nil
 	}
-	items, err := citeproc.ParseItems(bytes.NewReader(data))
-	if err != nil {
-		return nil, fmt.Errorf("bibliography: %w", err)
-	}
-	return items, nil
+	return citeproc.MergeItems(sets...), nil
 }

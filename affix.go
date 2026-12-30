@@ -37,7 +37,8 @@ var affixParser = sync.OnceValue(func() parser.Parser {
 // What CSL lacks (code, links, ~~strikeout~~, spans with attributes)
 // becomes placeholders, private-use characters that citeproc passes
 // through; their HTML is added to h, for placeholders.expand once
-// citeproc has rendered the citation.
+// citeproc has rendered the citation. If h is nil, for the fields of
+// references, only their text is kept.
 func affixRichText(md string, h *placeholders) string {
 	trimmed := strings.TrimFunc(md, unicode.IsSpace)
 	if trimmed == "" {
@@ -75,7 +76,7 @@ func writeRich(b *strings.Builder, n ast.Node, src []byte, h *placeholders) {
 		case *ast.Text:
 			// A "<" in text is not a tag: citeproc must not see it.
 			t := unescape(string(c.Segment.Value(src)))
-			if strings.Contains(t, "<") {
+			if h != nil && strings.Contains(t, "<") {
 				t = strings.ReplaceAll(t, "<", string(h.add("&lt;")))
 			}
 			b.WriteString(t)
@@ -99,8 +100,16 @@ func writeRich(b *strings.Builder, n ast.Node, src []byte, h *placeholders) {
 					code = append(code, t.Segment.Value(src)...)
 				}
 			}
+			if h == nil {
+				b.Write(code)
+				break
+			}
 			b.WriteRune(h.add("<code>" + string(util.EscapeHTML(code)) + "</code>"))
 		case *ast.AutoLink:
+			if h == nil {
+				b.Write(c.Label(src))
+				break
+			}
 			url := c.URL(src)
 			if c.AutoLinkType == ast.AutoLinkEmail && !bytes.HasPrefix(bytes.ToLower(url), []byte("mailto:")) {
 				url = append([]byte("mailto:"), url...)
@@ -109,12 +118,20 @@ func writeRich(b *strings.Builder, n ast.Node, src []byte, h *placeholders) {
 			b.WriteRune(h.add(string(util.EscapeHTML(c.Label(src)))))
 			b.WriteRune(h.add("</a>"))
 		case *ast.Link:
+			if h == nil {
+				writeRich(b, c, src, h)
+				break
+			}
 			b.WriteRune(h.link(c.Destination, c.Title))
 			writeRich(b, c, src, h)
 			b.WriteRune(h.add("</a>"))
 		case *affixMarkup:
 			if !c.html {
 				b.WriteString(c.open + strings.TrimSpace(affixRichText(c.inner, h)) + c.close)
+				break
+			}
+			if h == nil {
+				b.WriteString(strings.TrimSpace(affixRichText(c.inner, h)))
 				break
 			}
 			b.WriteRune(h.add(c.open))

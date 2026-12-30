@@ -147,6 +147,34 @@ citation.WithDocumentOptions(pc,
 err = md.Convert(src, &buf, parser.WithContext(pc))
 ```
 
+### References
+
+`citeproc.ParseItems` reads CSL-JSON. `citation.ParseYAML` reads CSL YAML, a list of references or a mapping with the list under `references`, as Pandoc does:
+
+```yaml
+references:
+- id: doe2020
+  type: book
+  title: The *E. coli* genome
+  author:
+  - family: Doe
+    given: Jane
+  issued: 2020-03-04
+  publisher: Springer
+```
+
+- Text fields are Markdown. Emphasis, `^superscript^`, `~subscript~`, `[x]{.smallcaps}` and `[x]{.nocase}` are kept. Of code, links and other spans, only the text is.
+- Dates can be strings (`2020-03`, `2019/2020`, `2013~` for circa), mappings (`{year: 2020, month: 3}`), a list of two mappings for a range, or as in CSL-JSON.
+- Numbers don't lose digits: an unquoted `title: 1.10` stays "1.10".
+
+`citation.ParseReferences` reads the same from values that are already decoded, for the inline `references` in a document's front matter. `citeproc.MergeItems` combines them with a bibliography. The last set that has a key wins, so put inline references last, as Pandoc does:
+
+```go
+inline, err := citation.ParseReferences(frontMatter["references"])
+// …
+citation.WithDocumentOptions(pc, citation.WithItems(citeproc.MergeItems(file, inline)))
+```
+
 ## Hugo
 
 Stock Hugo can't load third-party goldmark extensions, so for now this needs a custom Hugo build. [hugo/](hugo/) builds one: Hugo v0.170.0 with this extension and per-page options from front matter, without a fork. [citeproc's docs/hugo-citations.md](https://github.com/front-matter/citeproc/blob/main/docs/hugo-citations.md) has the background and the plan to propose the extension to Hugo. The integration needs three small changes to `markup/goldmark/convert.go`:
@@ -161,15 +189,15 @@ The citations are resolved in an AST transformer, during Hugo's `Parse` step, an
 
 Compared with Pandoc 3.15:
 
-- Bibliography formats other than CSL-JSON. Pandoc also reads BibTeX, BibLaTeX, CSL YAML and RIS. In Hugo, `bibliography` and `csl` can't be URLs.
+- Bibliographies in BibTeX, BibLaTeX and RIS. In Hugo, `bibliography` and `csl` can't be URLs.
 - `citation-abbreviations`.
 - Bracketed spans without a citation (`[text]{.x}`). Spans with a citation are parsed as Pandoc does.
 - Output other than HTML. The extension's renderers write HTML, so it doesn't work with a Markdown renderer such as goldmark-markdown. A custom renderer can use citeproc's Text format through `Citation.Rendered().Format`, and its Markdown format once a citeproc release has it. Code, links and spans in prefixes and suffixes then show as placeholder characters, because only `Citation.HTML` restores them.
-- Inline `references` in Hugo front matter. See [hugo/README.md](hugo/README.md).
 
 Differences from Pandoc 3.15:
 
 - Raw HTML in prefixes and suffixes is escaped, except for CSL's own tags; Pandoc passes it on. Event handlers on spans (`onclick`) get `data-`. Both keep a citation from running scripts.
+- In CSL YAML, code and links in fields keep only their text, and Markdown in `DOI` and `URL` is not read. A date that can't be parsed (`circa 1900`) is shown as written; Pandoc shows "n.d.".
 - An unknown key is never a link. With `link-citations`, Pandoc links it to a bibliography entry that doesn't exist.
 - In note styles, footnotes use goldmark's markup (`fn:1`, `div.footnotes`), not Pandoc's (`fn1`, `section.footnotes`).
 - Quotation marks in prefixes and suffixes are always curled. In Pandoc, that depends on its `smart` extension.

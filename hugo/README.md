@@ -16,11 +16,12 @@ Everything else is stock Hugo, so this works as a drop-in replacement for the st
 
 ## Front matter
 
-Citations are off unless a page has a `bibliography` (or `citeproc: true`), so `@name` elsewhere on a site stays plain text. The keys are Pandoc's:
+Citations are off unless a page has a `bibliography` or `references` (or `citeproc: true`), so `@name` elsewhere on a site stays plain text. The keys are Pandoc's:
 
 | Key | Meaning |
 |---|---|
-| `bibliography` | CSL-JSON file(s), looked up in `assets/`, then in the project directory |
+| `bibliography` | CSL-JSON or CSL YAML (`.yaml`, `.yml`) file(s), looked up in `assets/`, then in the project directory. The last file that has a key is used for it |
+| `references` | inline references, a list with the fields of CSL YAML. They replace those with the same `id` in the `bibliography`. A list whose first entry has no `id` is ignored |
 | `csl` | an embedded style (`apa`, `chicago-notes-bibliography`, `modern-language-association`, `vancouver`) or a `.csl` file. A note style puts citations in footnotes |
 | `lang` | the locale, e.g. `de-DE` |
 | `nocite` | `"@*"` for all items, or `"@a, @b"` |
@@ -41,4 +42,18 @@ nocite: "@*"
 
 A page whose body is empty is never converted. So a page that only lists `nocite` items needs the `<div id="refs"></div>` placeholder, as above. Each bibliography file is parsed once per build, and parsed again only when the file changes. Unknown keys and invalid items are reported as warnings, with the file name. A bibliography or style that can't be loaded is reported as an error, which fails the build.
 
-Not supported yet: inline `references` in front matter. Hugo lowercases front matter keys, so CSL's `DOI` and `URL` would be lost.
+Inline references look like this:
+
+```markdown
+---
+title: Notes
+references:
+- id: doe2020
+  type: book
+  title: Open *Science*
+  author: [{family: Doe, given: Jane}]
+  issued: 2020
+---
+
+As @doe2020 writes, …
+```
