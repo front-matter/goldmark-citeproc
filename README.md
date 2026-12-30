@@ -185,16 +185,9 @@ Stock Hugo can't load third-party goldmark extensions, so for now this needs a c
 
 The citations are resolved in an AST transformer, during Hugo's `Parse` step, and stored on the nodes. Hugo's separate `Render` step therefore needs no change. Theme render hooks for citations and the bibliography would be a later addition. The `Citation` and `Bibliography` nodes already expose what such hooks need: `Keys`, `Rendered`, and `Bibliography().Entries` and `.Meta`.
 
-## Not yet supported
+## Differences from Pandoc
 
 Compared with Pandoc 3.15:
-
-- Bibliographies in BibTeX, BibLaTeX and RIS. In Hugo, `bibliography` and `csl` can't be URLs.
-- `citation-abbreviations`.
-- Bracketed spans without a citation (`[text]{.x}`). Spans with a citation are parsed as Pandoc does.
-- Output other than HTML. The extension's renderers write HTML, so it doesn't work with a Markdown renderer such as goldmark-markdown. A custom renderer can use citeproc's Text format through `Citation.Rendered().Format`, and its Markdown format once a citeproc release has it. Code, links and spans in prefixes and suffixes then show as placeholder characters, because only `Citation.HTML` restores them.
-
-Differences from Pandoc 3.15:
 
 - Raw HTML in prefixes and suffixes is escaped, except for CSL's own tags; Pandoc passes it on. Event handlers on spans (`onclick`) get `data-`. Both keep a citation from running scripts.
 - In CSL YAML, code and links in fields keep only their text, and Markdown in `DOI` and `URL` is not read. A date that can't be parsed (`circa 1900`) is shown as written; Pandoc shows "n.d.".
