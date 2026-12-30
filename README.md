@@ -155,9 +155,17 @@ The citations are resolved in an AST transformer, during Hugo's `Parse` step, an
 
 ## Not yet supported
 
-- In prefixes and suffixes, text that looks like a CSL tag is read as one, even if escaped (`&lt;i&gt;`), because CSL's rich text has no escape.
-- Bracketed spans without a citation (`[text]{.x}`).
-- Output formats other than HTML.
+- Output other than HTML. The extension's renderers write HTML, so it doesn't work with a Markdown renderer such as goldmark-markdown. A custom renderer can use citeproc's Text format through `Citation.Rendered().Format`, and its Markdown format once a citeproc release has it. Code and links in prefixes and suffixes then show as placeholder characters, because only `Citation.HTML` restores them.
+- Pandoc's `notes-after-punctuation: false`. In note styles, the footnote reference always follows the punctuation.
+- Pandoc's `citation-abbreviations`.
+- Bracketed spans without a citation (`[text]{.x}`). Spans with a citation are parsed as Pandoc does.
+- Inline `references` in Hugo front matter. See [hugo/README.md](hugo/README.md).
+
+Differences from Pandoc:
+
+- An `@` after `-`, `/`, `_` or a quotation mark (`x-@doe`, `"@doe"`) is not a citation. Pandoc treats it as one, and only letters, digits and `.` before the `@` stop it. The stricter rule keeps things like `https://example.org/@user` from becoming citations.
+- Span attributes use goldmark's attribute syntax, which is stricter than Pandoc's: a value with punctuation must be quoted (`onclick="f(1)"`). Event handlers get `data-` so that a span can't run scripts.
+- In prefixes and suffixes, text that looks like a CSL tag is read as one, even if escaped (`&lt;i&gt;`), because CSL's rich text has no escape. Strikeout and the attributes of other spans are dropped, since CSL can't express them, and small caps are written as citeproc's `style="font-variant:small-caps;"` span instead of Pandoc's `class="smallcaps"`.
 
 ## License
 
