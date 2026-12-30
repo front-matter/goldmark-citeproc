@@ -68,20 +68,20 @@ func TestNotes(t *testing.T) {
 		{"in the text", "Antelopes run [@doe2020a, 33]. They do [@doe2020a, 40].",
 			`<p>Antelopes run.<span class="citation" data-cites="doe2020a">` + ref("1") + `</span> They do.<span class="citation" data-cites="doe2020a">` + ref("2") + `</span></p>`,
 			map[string]string{
-				"1": "Jane Doe, <i>Antelopes</i> (Acme, 2020), 33.",
-				"2": "Doe, <i>Antelopes</i>, 40.",
+				"1": "Jane Doe, <em>Antelopes</em> (Acme, 2020), 33.",
+				"2": "Doe, <em>Antelopes</em>, 40.",
 			}},
 		// A note starts with a capital letter.
 		{"prefix", "Antelopes run [see @roe1999]",
 			`<p>Antelopes run<span class="citation" data-cites="roe1999">` + ref("1") + `</span></p>`,
-			map[string]string{"1": "See Rick Roe, “An Article,” <i>Journal</i>, 1999, 1–9."}},
+			map[string]string{"1": "See Rick Roe, <span>“An Article,”</span> <em>Journal</em>, 1999, 1–9."}},
 		// The author stays in the text; the note has the rest.
 		{"narrative", "@doe2020a [33] says so.",
 			`<p><span class="citation" data-cites="doe2020a">Jane Doe` + ref("1") + `</span> says so.</p>`,
-			map[string]string{"1": "<i>Antelopes</i> (Acme, 2020), 33."}},
+			map[string]string{"1": "<em>Antelopes</em> (Acme, 2020), 33."}},
 		{"unknown key", "Text [@nobody].",
 			`<p>Text.<span class="citation" data-cites="nobody">` + ref("1") + `</span></p>`,
-			map[string]string{"1": "<strong>nobody?</strong>"}},
+			map[string]string{"1": "<strong>Nobody?</strong>"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -131,13 +131,13 @@ Antelopes run [@doe2020a, 33]. They do[^early], and so @roe1999 says[^b].
 		t.Errorf("text\n%s\nwant\n%s", first, want)
 	}
 	wantNotes := map[string]string{
-		"1": "Jane Doe, <i>Antelopes</i> (Acme, 2020), 33.",
+		"1": "Jane Doe, <em>Antelopes</em> (Acme, 2020), 33.",
 		// In a footnote: in parentheses, without the final period.
-		"2": `Defined before it is used, citing <span class="citation" data-cites="doe2020a">(Doe, <i>Antelopes</i>, 5)</span>.`,
-		"3": "“An Article,” <i>Journal</i>, 1999, 1–9.",
+		"2": `Defined before it is used, citing <span class="citation" data-cites="doe2020a">(Doe, <em>Antelopes</em>, 5)</span>.`,
+		"3": "<span>“An Article,”</span> <em>Journal</em>, 1999, 1–9.",
 		// A narrative citation in a footnote is written whole, without
 		// the period, even inside the quotation marks.
-		"4": `Roe again, as <span class="citation" data-cites="roe1999">Roe, “An Article”</span> writes.`,
+		"4": `Roe again, as <span class="citation" data-cites="roe1999">Roe, <span>“An Article”</span></span> writes.`,
 	}
 	if notes := noteTexts(got); !mapsEqual(notes, wantNotes) {
 		t.Errorf("notes %q\nwant %q\n%s", notes, wantNotes, got)
@@ -234,7 +234,7 @@ func FuzzNotes(f *testing.F) {
 
 func TestNotesAffixMarkdown(t *testing.T) {
 	got, _ := convertNotes(t, "Text [*see* @roe1999, 3, [online](https://example.org)].", false)
-	want := `<i>See</i> Rick Roe, “An Article,” <i>Journal</i>, 1999, 3, <a href="https://example.org">online</a>.`
+	want := `<em>See</em> Rick Roe, <span>“An Article,”</span> <em>Journal</em>, 1999, 3, <a href="https://example.org">online</a>.`
 	if notes := noteTexts(got); notes["1"] != want {
 		t.Errorf("note\n%s\nwant\n%s", notes["1"], want)
 	}

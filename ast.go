@@ -71,13 +71,13 @@ func (n *Citation) Rendered() *citeproc.RenderedCitation { return n.rendered }
 
 // HTML returns the formatted citation, citeproc's HTML with the code and
 // links of the prefixes and suffixes, or "" if there is none. Use it
-// instead of Rendered().Format(citeproc.HTML), which has placeholders
+// instead of Rendered().Format(citeproc.PandocHTML), which has placeholders
 // for them.
 func (n *Citation) HTML() string {
 	if n.rendered == nil {
 		return ""
 	}
-	return n.affixes.expand(n.rendered.Format(citeproc.HTML))
+	return n.affixes.expand(n.rendered.Format(citeproc.PandocHTML))
 }
 
 // Dump implements ast.Node.

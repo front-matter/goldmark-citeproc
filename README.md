@@ -64,10 +64,13 @@ These follow Pandoc's rules:
 - Keys start with a letter, digit or `_`. Trailing punctuation is not part of the key (`@doe2020.`).
 - Locator labels are read with the locale's terms (`p.`, `chap.`, and in German `S.`, `Kap.`). A bare number is a page.
 - Citations may span lines.
-- Prefixes and suffixes are inline Markdown: `[*see* @doe2020, p. 3, **emphasis** added]`. Emphasis, code, links and autolinks work, and so do Pandoc's superscript (`^2^`), subscript (`~2~`), small caps (`[nasa]{.smallcaps}`) and `[iPhone]{.nocase}`. Other spans keep their text; strikeout (`~~x~~`) too, since CSL can't express it. CSL's own markup (`<i>`, `<b>`, `<sup>`, `<sub>`, `<span class="nocase">`, …) is kept, and other HTML is escaped. Block syntax (`# x`) stays text.
-- These are not citations: email addresses (`me@example.org`), links (`[@doe](url)`), and Quarto cross-references (`@fig-1`, `[@tbl-2]`).
+- Prefixes and suffixes are inline Markdown: `[*see* @doe2020, p. 3, **emphasis** added]`. Emphasis, code, links and autolinks work, and so do Pandoc's superscript (`^2^`), subscript (`~2~`), strikeout (`~~x~~`), small caps (`[nasa]{.smallcaps}`) and other spans (`[x]{.y}`). CSL's own markup (`<i>`, `<b>`, `<sup>`, `<sub>`, `<span class="nocase">`, …) is kept, and other HTML is escaped. Block syntax (`# x`) stays text.
+- An `@` starts a citation unless it follows a letter, a digit or `.`, so `*@doe2020*`, `x/@doe2020` and the text of the link `[@doe2020](url)` are citations. Turn on goldmark's Linkify extension (Hugo does) to keep URLs such as `https://example.org/@user` whole.
+- These are not citations: email addresses (`me@example.org`) and Quarto cross-references (`@fig-1`, `[@tbl-2]`).
+- Cites are sorted as the style asks, but one with a prefix or suffix keeps its place.
+- In a numeric style, `@doe2020` is only the number, "(1)".
 
-An unknown key renders as **doe2020?** and is reported to the `WithWarnings` function as a `*citation.Warning` that includes the line number. Use `errors.Is(err, citation.ErrUnknownKey)` to find these.
+An unknown key renders in its citation as (**doe2020?**) and is reported to the `WithWarnings` function as a `*citation.Warning` that includes the line number. Use `errors.Is(err, citation.ErrUnknownKey)` to find these.
 
 ### Bibliography
 
@@ -96,7 +99,7 @@ Pandoc has no attributes on citations. It reads `[@doe2020]{.x}` as a bracketed 
 [-@doe2020]{lang=de}          → <span lang="de">(2020)</span>
 ```
 
-The brackets belong to the span, so the citation inside is in-text, not parenthetical. The span's content is Markdown, and the span binds tighter than emphasis around it, as a link does. Attribute names that are not HTML attributes get `data-` (`key=v` becomes `data-key="v"`), and so do event handlers (`onclick`), so that a span can't run scripts. Only spans that contain a citation are parsed; `[text]{.x}` stays text. The `{` must follow the `]` directly.
+The brackets belong to the span, so the citation inside is in-text, not parenthetical. The span's content is Markdown, and the span binds tighter than emphasis around it, as a link does. Attribute names that are not HTML attributes get `data-` (`key=v` becomes `data-key="v"`), and so do event handlers (`onclick`), so that a span can't run scripts. The classes `smallcaps`, `underline` and `mark` become markup, as in Pandoc: `[@doe2020]{.underline}` is `<u>…</u>`. Only spans that contain a citation are parsed; `[text]{.x}` stays text. The `{` must follow the `]` directly.
 
 ### Note styles
 
@@ -108,7 +111,7 @@ Open science is growing [@doe2020, 33]. @roe2019 disagrees.[^1]
 [^1]: A note citing [@roe2019, 5].
 ```
 
-- A citation in the text becomes a footnote of its own. The space before it is dropped, and the footnote reference follows any punctuation after it: "growing.¹".
+- A citation in the text becomes a footnote of its own. The space before it is dropped, and the footnote reference follows any punctuation after it: "growing.¹". With `WithNotesAfterPunctuation(false)` it stays before it: "growing¹.".
 - A narrative citation (`@roe2019`) leaves the author's name in the text, followed by the reference. The footnote has the rest of the citation.
 - A citation inside your own footnote stays where it is. It is written in parentheses, without the final period.
 - Citation footnotes and your own are numbered together, in document order. Positions follow that order: the first citation of an item is in full, later ones are short, and "ibid." if the style uses it.
@@ -124,10 +127,11 @@ Options to `New` apply to every document. The names follow Pandoc's metadata key
 | `WithStyle` | `csl` | embedded APA |
 | `WithLocale`, `WithLocales` | `lang` | the style's default locale, else `en-US` |
 | `WithNocite` | `nocite` | none |
-| `WithLinkCitations` | `link-citations` | `true` |
+| `WithLinkCitations` | `link-citations` | `false` |
 | `WithLinkBibliography` | `link-bibliography` | `true` |
 | `WithSuppressBibliography` | `suppress-bibliography` | `false` |
 | `WithReferenceSectionTitle` | `reference-section-title` | none: no heading |
+| `WithNotesAfterPunctuation` | `notes-after-punctuation` | `true` |
 | `WithDisabled` | `citeproc: false` (Quarto) | `false` |
 | `WithWarnings` | | warnings are dropped |
 
@@ -158,24 +162,20 @@ The citations are resolved in an AST transformer, during Hugo's `Parse` step, an
 Compared with Pandoc 3.15:
 
 - Bibliography formats other than CSL-JSON. Pandoc also reads BibTeX, BibLaTeX, CSL YAML and RIS. In Hugo, `bibliography` and `csl` can't be URLs.
-- `notes-after-punctuation: false`. In note styles, the footnote reference always follows the punctuation ("growing.¹"); Pandoc then keeps it before ("growing¹.").
 - `citation-abbreviations`.
 - Bracketed spans without a citation (`[text]{.x}`). Spans with a citation are parsed as Pandoc does.
-- Output other than HTML. The extension's renderers write HTML, so it doesn't work with a Markdown renderer such as goldmark-markdown. A custom renderer can use citeproc's Text format through `Citation.Rendered().Format`, and its Markdown format once a citeproc release has it. Code and links in prefixes and suffixes then show as placeholder characters, because only `Citation.HTML` restores them.
+- Output other than HTML. The extension's renderers write HTML, so it doesn't work with a Markdown renderer such as goldmark-markdown. A custom renderer can use citeproc's Text format through `Citation.Rendered().Format`, and its Markdown format once a citeproc release has it. Code, links and spans in prefixes and suffixes then show as placeholder characters, because only `Citation.HTML` restores them.
 - Inline `references` in Hugo front matter. See [hugo/README.md](hugo/README.md).
 
 Differences from Pandoc 3.15:
 
-- `link-citations` is on by default; in Pandoc it is off.
-- `reference-section-title` adds an `<h2>` whose id comes from the title. Pandoc adds `<h1 class="unnumbered" id="bibliography">`.
-- An unknown key renders as **doe2020?**. Pandoc keeps the style's punctuation around it: (**doe2020?**).
-- A bracket that holds a citation and other text, `[@doe2020; more]`, stays text. Pandoc reads the citation in it as in-text: [Doe (2020); more].
-- An `@` after `-`, `/`, `_` or a quotation mark (`x-@doe`, `"@doe"`) is not a citation. Pandoc treats it as one, and only letters, digits and `.` before the `@` stop it. The stricter rule keeps things like `https://example.org/@user` from becoming citations.
-- A superscript citation in an in-text style keeps the space before it ("growing ¹."). Pandoc drops it ("growing¹.").
+- Raw HTML in prefixes and suffixes is escaped, except for CSL's own tags; Pandoc passes it on. Event handlers on spans (`onclick`) get `data-`. Both keep a citation from running scripts.
+- An unknown key is never a link. With `link-citations`, Pandoc links it to a bibliography entry that doesn't exist.
 - In note styles, footnotes use goldmark's markup (`fn:1`, `div.footnotes`), not Pandoc's (`fn1`, `section.footnotes`).
-- The bibliography always has `data-entry-spacing`; Pandoc writes it, and `data-line-spacing`, only when the style sets them.
-- Span attributes use goldmark's attribute syntax, which is stricter than Pandoc's: a value with punctuation must be quoted (`onclick="f(1)"`). Event handlers get `data-`, so that a span can't run scripts; Pandoc writes them as they are.
-- In prefixes and suffixes, text that looks like a CSL tag is read as one, even if escaped (`&lt;i&gt;`), because CSL's rich text has no escape. Strikeout and the attributes of other spans are dropped, since CSL can't express them, and small caps are written as citeproc's `style="font-variant:small-caps;"` span instead of Pandoc's `class="smallcaps"`.
+- Quotation marks in prefixes and suffixes are always curled. In Pandoc, that depends on its `smart` extension.
+- `@doe2020 [@roe2019]` is two citations. Pandoc joins them into one, with odd results: "(Doe, 2020; Roe; 2019)" in APA.
+- The space before every footnote reference or superscript citation is dropped. When several follow each other, Pandoc keeps it before some of them.
+- `[@doe2020]: url` at the start of a paragraph is a link definition, as in CommonMark. In Pandoc it is a citation.
 
 ## License
 

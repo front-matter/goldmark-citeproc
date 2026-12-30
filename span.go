@@ -53,7 +53,7 @@ func (n *spanStart) Dump(source []byte, level int) { ast.DumpHelper(n, source, l
 // that can't be built.
 type spanEnd struct {
 	ast.BaseInline
-	attrs parser.Attributes
+	attrs []ast.Attribute
 	raw   []byte
 }
 
@@ -88,7 +88,7 @@ func openSpan(block text.Reader, pc parser.Context) ast.Node {
 	}
 	_, after := block.Position()
 	closeAt := after.Start - 1
-	attrs, ok := parser.ParseAttributes(block)
+	attrs, ok := parseSpanAttributes(block)
 	endLine, endSeg := block.Position()
 	block.SetPosition(line, seg)
 	if !ok {

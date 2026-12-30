@@ -9,18 +9,20 @@ import (
 	"github.com/yuin/goldmark/text"
 )
 
-// Pandoc's inline extensions that CSL's rich text can express, for
-// affixes: ^superscript^, ~subscript~, and the spans [x]{.smallcaps} and
-// [x]{.nocase}. Their content is affix Markdown in turn.
+// Pandoc's inline extensions for affixes: ^superscript^, ~subscript~,
+// ~~strikeout~~ and bracketed spans. Their content is affix Markdown in
+// turn.
 
 // kindAffixMarkup is the kind of affixMarkup nodes.
 var kindAffixMarkup = ast.NewNodeKind("CitationAffixMarkup")
 
-// affixMarkup is content that goes in CSL rich-text tags: open and close
-// around inner, the content's Markdown.
+// affixMarkup is content in tags: open and close around inner, the
+// content's Markdown. The tags are CSL rich text, or HTML that CSL lacks
+// and that goes in placeholders.
 type affixMarkup struct {
 	ast.BaseInline
 	open, close string
+	html        bool
 	inner       string
 }
 
@@ -42,11 +44,9 @@ func (scriptParser) Parse(_ ast.Node, block text.Reader, _ parser.Context) ast.N
 		return nil
 	}
 	if len(line) > 1 && line[1] == delim {
-		// "~~strike~~" is strikeout in Pandoc, which CSL can't express:
-		// its text.
 		if end := bytes.Index(line[2:], []byte("~~")); delim == '~' && end > 0 {
 			block.Advance(end + 4)
-			return &affixMarkup{inner: string(line[2 : 2+end])}
+			return &affixMarkup{open: "<del>", close: "</del>", html: true, inner: string(line[2 : 2+end])}
 		}
 		return nil
 	}
@@ -73,8 +73,7 @@ func (scriptParser) Parse(_ ast.Node, block text.Reader, _ parser.Context) ast.N
 }
 
 // affixSpanParser parses Pandoc's bracketed spans: [x]{.smallcaps} and
-// [x]{.nocase} as CSL's spans; another span as its content, whose
-// attributes CSL can't hold.
+// [x]{.nocase} as CSL's spans, and others as Pandoc writes them.
 type affixSpanParser struct{}
 
 func (affixSpanParser) Trigger() []byte { return []byte{'['} }
@@ -87,29 +86,20 @@ func (affixSpanParser) Parse(_ ast.Node, block text.Reader, _ parser.Context) as
 	}
 	l, seg := block.Position()
 	block.Advance(n)
-	attrs, ok := parser.ParseAttributes(block)
+	attrs, ok := parseSpanAttributes(block)
 	if !ok {
 		block.SetPosition(l, seg)
 		return nil
 	}
-	m := &affixMarkup{inner: inner}
-	if v, ok := attrs.Find([]byte("class")); ok {
-		classes := strings.Fields(string(v.([]byte)))
-		switch {
-		case hasClass(classes, "smallcaps"):
-			m.open, m.close = `<span style="font-variant:small-caps;">`, "</span>"
-		case hasClass(classes, "nocase"):
-			m.open, m.close = `<span class="nocase">`, "</span>"
+	if len(attrs) == 1 && string(attrs[0].Name) == "class" {
+		switch attributeValue(attrs[0].Value) {
+		case "smallcaps":
+			return &affixMarkup{open: `<span style="font-variant:small-caps;">`, close: "</span>", inner: inner}
+		case "nocase":
+			return &affixMarkup{open: `<span class="nocase">`, close: "</span>", inner: inner}
 		}
 	}
+	m := &affixMarkup{html: true, inner: inner}
+	m.open, m.close = spanTags(attrs)
 	return m
-}
-
-func hasClass(classes []string, c string) bool {
-	for _, x := range classes {
-		if x == c {
-			return true
-		}
-	}
-	return false
 }

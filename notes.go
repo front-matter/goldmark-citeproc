@@ -1,8 +1,11 @@
 package citation
 
 import (
+	"bytes"
 	"slices"
+	"unicode"
 
+	"github.com/front-matter/citeproc"
 	"github.com/yuin/goldmark/ast"
 	east "github.com/yuin/goldmark/extension/ast"
 )
@@ -108,7 +111,7 @@ func planNotes(doc *ast.Document) *notes {
 // footnotes. The new footnotes join the footnote extension's list, which
 // numbers and moves them with the others; without one, they get a list
 // of their own at the end of the document.
-func (ns *notes) attach(doc *ast.Document, source []byte) {
+func (ns *notes) attach(doc *ast.Document, source []byte, afterPunctuation bool) {
 	list := ns.list
 	own := list == nil
 	if own {
@@ -120,7 +123,11 @@ func (ns *notes) attach(doc *ast.Document, source []byte) {
 			n.form = formInNote
 			continue
 		}
+		n.Narrative = n.Narrative && hasAuthor(n)
 		if !n.Narrative {
+			trimSpaceBefore(n, source)
+		}
+		if afterPunctuation {
 			movePunctuation(n, source)
 		}
 		text := &Citation{Cites: n.Cites, Narrative: n.Narrative, rendered: n.rendered, affixes: n.affixes, form: formNoteText}
@@ -149,23 +156,61 @@ func (ns *notes) attach(doc *ast.Document, source []byte) {
 	}
 }
 
-// movePunctuation puts a footnote reference after the punctuation that
-// follows it, without the space before it: "growing [@doe]." becomes
-// "growing.¹", as Pandoc writes it.
-func movePunctuation(n *Citation, source []byte) {
+// trimSpaceBefore removes the space before a citation that becomes a
+// superscript: "growing [@doe]." is "growing¹.", as Pandoc writes it.
+func trimSpaceBefore(n ast.Node, source []byte) {
 	if prev, ok := n.PreviousSibling().(*ast.Text); ok {
 		prev.Segment = prev.Segment.TrimRightSpace(source)
 		prev.SetSoftLineBreak(false)
 	}
-	next, ok := n.NextSibling().(*ast.Text)
-	if !ok || next.Segment.Len() == 0 {
-		return
-	}
-	switch source[next.Segment.Start] {
-	case '.', ',', ';', ':', '!', '?':
+}
+
+// movePunctuation puts the punctuation that follows a citation before its
+// footnote reference, as Pandoc does: "growing¹)." becomes "growing).¹".
+// After a narrative citation it goes between the author and the reference,
+// "Doe,¹". It runs before the reference is added to n.
+func movePunctuation(n *Citation, source []byte) {
+	p := n.Parent()
+	for {
+		next, ok := n.NextSibling().(*ast.Text)
+		if !ok {
+			return
+		}
 		seg := next.Segment
-		p := n.Parent()
-		p.InsertBefore(p, n, ast.NewTextSegment(seg.WithStop(seg.Start+1)))
-		next.Segment = seg.WithStart(seg.Start + 1)
+		value := seg.Value(source)
+		end := bytes.IndexFunc(value, func(r rune) bool { return !movable(r) })
+		if end < 0 {
+			end = len(value)
+		}
+		if end == 0 && len(value) > 0 {
+			return
+		}
+		moved := ast.NewTextSegment(seg.WithStop(seg.Start + end))
+		if n.Narrative {
+			n.AppendChild(n, moved)
+		} else {
+			p.InsertBefore(p, n, moved)
+		}
+		if end < len(value) || next.SoftLineBreak() || next.HardLineBreak() {
+			next.Segment = seg.WithStart(seg.Start + end)
+			return
+		}
+		p.RemoveChild(p, next)
 	}
+}
+
+// movable reports whether a footnote reference goes after r. Pandoc moves
+// it after all punctuation but dashes.
+func movable(r rune) bool {
+	return unicode.IsPunct(r) && (r == '-' || !unicode.Is(unicode.Pd, r))
+}
+
+// hasAuthor reports whether n, a narrative citation, renders an author. An
+// unknown key has none, nor does a citation in a numeric style.
+func hasAuthor(n *Citation) bool {
+	if n.rendered == nil {
+		return false
+	}
+	author, _ := n.rendered.NarrativeParts(citeproc.PandocHTML)
+	return author != ""
 }

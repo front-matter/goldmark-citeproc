@@ -33,7 +33,7 @@ func Example() {
 	// Output:
 	// <p>As <span class="citation" data-cites="doe2020">Doe (2020, p. 12)</span> argues, it works <span class="citation" data-cites="doe2020">(see Doe, 2020)</span>.</p>
 	// <div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" data-line-spacing="2" role="list">
-	// <div id="ref-doe2020" class="csl-entry" role="listitem">Doe, J. (2020). <i>A book</i>. Acme.</div>
+	// <div id="ref-doe2020" class="csl-entry" role="listitem">Doe, J. (2020). <em>A book</em>. Acme.</div>
 	// </div>
 }
 

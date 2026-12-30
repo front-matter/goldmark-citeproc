@@ -24,34 +24,62 @@ func (r *htmlRenderer) RegisterFuncs(reg renderer.NodeRendererFuncRegisterer) {
 	reg.Register(KindSpan, r.renderSpan)
 }
 
-// renderSpan writes a bracketed span as Pandoc does: the id, the classes,
-// then the other attributes, with "data-" before names that are not HTML
-// attributes ("key=v" is data-key="v"). Event handlers ("onclick") get
-// the prefix too, so that a span can't run scripts.
+// renderSpan writes a bracketed span as Pandoc does (see spanTags).
 func (r *htmlRenderer) renderSpan(w util.BufWriter, _ []byte, node ast.Node, entering bool) (ast.WalkStatus, error) {
+	open, closing := spanTags(node.Attributes())
 	if !entering {
-		_, err := w.WriteString("</span>")
-		return ast.WalkContinue, err
+		open = closing
 	}
-	var b strings.Builder
-	b.WriteString("<span")
-	attrs := node.Attributes()
-	for _, first := range []string{"id", "class"} {
-		if v, ok := node.AttributeString(first); ok {
-			fmt.Fprintf(&b, ` %s="%s"`, first, html.EscapeString(attributeValue(v)))
-		}
-	}
-	for _, a := range attrs {
-		name := string(a.Name)
-		if name == "id" || name == "class" {
-			continue
-		}
-		fmt.Fprintf(&b, ` %s="%s"`, html.EscapeString(htmlAttributeName(name)), html.EscapeString(attributeValue(a.Value)))
-	}
-	b.WriteByte('>')
-	_, err := w.WriteString(b.String())
+	_, err := w.WriteString(open)
 	return ast.WalkContinue, err
 }
+
+// spanClasses are the classes that Pandoc turns into markup of their own.
+var spanClasses = map[string][2]string{
+	"smallcaps": {`<span class="smallcaps">`, "</span>"},
+	"underline": {"<u>", "</u>"},
+	"ul":        {"<u>", "</u>"},
+	"mark":      {"<mark>", "</mark>"},
+}
+
+// spanTags returns the tags of a bracketed span with attrs: the id, the
+// classes, then the other attributes, with "data-" before names that are
+// not HTML attributes ("key=v" is data-key="v"). Event handlers
+// ("onclick") get the prefix too, so that a span can't run scripts. The
+// classes in spanClasses become markup inside the span, which is left out
+// if nothing else is left for it: [x]{.underline} is <u>x</u>.
+func spanTags(attrs []ast.Attribute) (open, closing string) {
+	var id, inner, others string
+	var classes []string
+	for _, a := range attrs {
+		name, value := string(a.Name), attributeValue(a.Value)
+		switch name {
+		case "id":
+			id = fmt.Sprintf(` id="%s"`, attrEscaper.Replace(value))
+		case "class":
+			for _, c := range strings.Fields(value) {
+				if tags, ok := spanClasses[c]; ok {
+					inner += tags[0]
+					closing = tags[1] + closing
+				} else {
+					classes = append(classes, c)
+				}
+			}
+		default:
+			others += fmt.Sprintf(` %s="%s"`, attrEscaper.Replace(htmlAttributeName(name)), attrEscaper.Replace(value))
+		}
+	}
+	if len(classes) > 0 {
+		id += fmt.Sprintf(` class="%s"`, attrEscaper.Replace(strings.Join(classes, " ")))
+	}
+	if outer := id + others; outer != "" || inner == "" {
+		return "<span" + outer + ">" + inner, closing + "</span>"
+	}
+	return inner, closing
+}
+
+// attrEscaper escapes an attribute value as Pandoc does.
+var attrEscaper = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, "&quot;")
 
 // htmlAttributes are the global HTML attributes that Pandoc writes under
 // their own name.
@@ -87,7 +115,7 @@ func (r *htmlRenderer) renderCitation(w util.BufWriter, _ []byte, node ast.Node,
 		}
 		_, err := w.WriteString(citationSpanTag(n))
 		if err == nil && n.Narrative && n.rendered != nil {
-			author, _ := n.rendered.NarrativeParts(citeproc.HTML)
+			author, _ := n.rendered.NarrativeParts(citeproc.PandocHTML)
 			_, err = w.WriteString(n.affixes.expand(author))
 		}
 		return ast.WalkContinue, err // the children hold the footnote reference
@@ -99,21 +127,60 @@ func (r *htmlRenderer) renderCitation(w util.BufWriter, _ []byte, node ast.Node,
 	if n.form != formNoteText {
 		b.WriteString(citationSpanTag(n))
 	}
-	missing := n.Keys()
 	if n.rendered != nil {
-		missing = n.rendered.Missing
-	}
-	for _, k := range missing {
-		fmt.Fprintf(&b, "<strong>%s?</strong>", html.EscapeString(k))
-	}
-	if n.rendered != nil {
-		b.WriteString(n.affixes.expand(citationHTML(n)))
+		// citeproc writes unknown cites in their place, as Pandoc does.
+		s := citationHTML(n)
+		if inLink(n) {
+			s = unlinkCites(s)
+		}
+		b.WriteString(n.affixes.expand(s))
+	} else {
+		for _, k := range n.Keys() {
+			fmt.Fprintf(&b, "<strong>%s?</strong>", html.EscapeString(k))
+		}
 	}
 	if n.form != formNoteText {
 		b.WriteString("</span>")
 	}
 	_, err := w.WriteString(b.String())
 	return ast.WalkSkipChildren, err
+}
+
+// inLink reports whether n is inside a link, "[@doe](url)".
+func inLink(n ast.Node) bool {
+	for p := n.Parent(); p != nil; p = p.Parent() {
+		if _, ok := p.(*ast.Link); ok {
+			return true
+		}
+	}
+	return false
+}
+
+// citeLinkOpen starts the link from a cite to its bibliography entry.
+const citeLinkOpen = `<a href="#ref-`
+
+// unlinkCites turns the links from cites to their entries into spans, as
+// Pandoc writes a citation inside a link: a link can't hold another.
+func unlinkCites(s string) string {
+	var b strings.Builder
+	for {
+		i := strings.Index(s, citeLinkOpen)
+		if i < 0 {
+			break
+		}
+		end := strings.IndexByte(s[i:], '>')
+		closing := strings.Index(s[i:], "</a>")
+		if end < 0 || closing < end {
+			break
+		}
+		b.WriteString(s[:i])
+		b.WriteString("<span>")
+		b.WriteString(s[i+end+1 : i+closing])
+		b.WriteString("</span>")
+		s = s[i+closing+len("</a>"):]
+	}
+	b.WriteString(s)
+	return b.String()
 }
 
 func citationSpanTag(n *Citation) string {
@@ -124,22 +191,22 @@ func citationSpanTag(n *Citation) string {
 func citationHTML(n *Citation) string {
 	switch n.form {
 	case formNoteText:
-		s := n.rendered.Format(citeproc.HTML)
+		s := n.rendered.Format(citeproc.PandocHTML)
 		if n.Narrative {
-			_, s = n.rendered.NarrativeParts(citeproc.HTML)
+			_, s = n.rendered.NarrativeParts(citeproc.PandocHTML)
 		}
-		return capitalizeFirst(s)
+		return capitalizeFirst(s, n.affixes)
 	case formInNote:
 		// Pandoc writes a citation within a note as part of the
 		// sentence: without the final period, and in parentheses unless
 		// it is narrative.
-		s := trimFinalPeriod(n.rendered.Format(citeproc.HTML))
+		s := trimFinalPeriod(n.rendered.Format(citeproc.PandocHTML))
 		if n.Narrative || s == "" {
 			return s
 		}
 		return "(" + s + ")"
 	}
-	return n.rendered.Format(citeproc.HTML)
+	return n.rendered.Format(citeproc.PandocHTML)
 }
 
 // trimFinalPeriod removes a period at the end of s, also before closing
@@ -169,10 +236,11 @@ func trimFinalPeriod(s string) string {
 	return s
 }
 
-// capitalizeFirst upper-cases the first letter of the text in s, outside
-// HTML tags, as a note that starts with a citation needs ("See Doe…",
-// "Ibid.").
-func capitalizeFirst(s string) string {
+// capitalizeFirst upper-cases the first letter of the text in s, as a note
+// that starts with a citation needs ("See Doe…", "Ibid."), after any HTML
+// tags, opening brackets and quotation marks. h holds the markup of s's
+// placeholders; code and URLs keep their case.
+func capitalizeFirst(s string, h *placeholders) string {
 	inTag := false
 	for i, r := range s {
 		switch {
@@ -180,12 +248,10 @@ func capitalizeFirst(s string) string {
 			inTag = r != '>'
 		case r == '<':
 			inTag = true
-		case r == '&' || !unicode.IsLetter(r):
-			return s // an entity or a non-letter: leave it
+		case h.isTag(r), r == '"', r == '\'', unicode.In(r, unicode.Ps, unicode.Pi):
+		case !unicode.IsLower(r):
+			return s
 		default:
-			if !unicode.IsLower(r) {
-				return s
-			}
 			return s[:i] + string(unicode.ToUpper(r)) + s[i+utf8.RuneLen(r):]
 		}
 	}
@@ -204,14 +270,18 @@ func (r *htmlRenderer) renderBibliography(w util.BufWriter, _ []byte, node ast.N
 		class += " hanging-indent"
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, `<div id="refs" class="%s" data-entry-spacing="%d"`, class, bib.Meta.EntrySpacing)
-	if bib.Meta.LineSpacing > 1 {
+	// Pandoc writes the spacings that differ from CSL's default of 1.
+	fmt.Fprintf(&b, `<div id="refs" class="%s"`, class)
+	if bib.Meta.EntrySpacing != 1 {
+		fmt.Fprintf(&b, ` data-entry-spacing="%d"`, bib.Meta.EntrySpacing)
+	}
+	if bib.Meta.LineSpacing != 1 {
 		fmt.Fprintf(&b, ` data-line-spacing="%d"`, bib.Meta.LineSpacing)
 	}
 	b.WriteString(` role="list">` + "\n")
 	for _, e := range bib.Entries {
 		fmt.Fprintf(&b, "<div id=\"%s\" class=\"csl-entry\" role=\"listitem\">%s</div>\n",
-			html.EscapeString(entryID(e.Key)), e.Format(citeproc.HTML))
+			html.EscapeString(entryID(e.Key)), e.Format(citeproc.PandocHTML))
 	}
 	b.WriteString("</div>\n")
 	_, err := w.WriteString(b.String())

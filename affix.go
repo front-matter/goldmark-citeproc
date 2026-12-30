@@ -30,12 +30,12 @@ var affixParser = sync.OnceValue(func() parser.Parser {
 // affixRichText converts the Markdown of a prefix or suffix to the rich
 // text citeproc accepts in affixes, CSL's micro-HTML: emphasis becomes
 // <i>, strong emphasis <b>, and Pandoc's ^superscript^, ~subscript~ and
-// [x]{.smallcaps} <sup>, <sub> and small caps. Raw HTML is passed on, so CSL's tags (<i>,
-// <sup>, <span class="nocase">, …) work, and citeproc escapes any other.
-// Whitespace at either end is kept, as one space.
+// [x]{.smallcaps} <sup>, <sub> and small caps. Raw HTML is passed on, so
+// CSL's tags (<i>, <sup>, <span class="nocase">, …) work, and citeproc
+// escapes any other. Whitespace at either end is kept, as one space.
 //
-// CSL has no code or links, so code spans and the start and end of links
-// become placeholders, private-use characters that citeproc passes
+// What CSL lacks (code, links, ~~strikeout~~, spans with attributes)
+// becomes placeholders, private-use characters that citeproc passes
 // through; their HTML is added to h, for placeholders.expand once
 // citeproc has rendered the citation.
 func affixRichText(md string, h *placeholders) string {
@@ -73,7 +73,12 @@ func writeRich(b *strings.Builder, n ast.Node, src []byte, h *placeholders) {
 	for c := n.FirstChild(); c != nil; c = c.NextSibling() {
 		switch c := c.(type) {
 		case *ast.Text:
-			b.WriteString(unescape(string(c.Segment.Value(src))))
+			// A "<" in text is not a tag: citeproc must not see it.
+			t := unescape(string(c.Segment.Value(src)))
+			if strings.Contains(t, "<") {
+				t = strings.ReplaceAll(t, "<", string(h.add("&lt;")))
+			}
+			b.WriteString(t)
 			if c.SoftLineBreak() || c.HardLineBreak() {
 				b.WriteByte(' ')
 			}
@@ -108,7 +113,13 @@ func writeRich(b *strings.Builder, n ast.Node, src []byte, h *placeholders) {
 			writeRich(b, c, src, h)
 			b.WriteRune(h.add("</a>"))
 		case *affixMarkup:
-			b.WriteString(c.open + strings.TrimSpace(affixRichText(c.inner, h)) + c.close)
+			if !c.html {
+				b.WriteString(c.open + strings.TrimSpace(affixRichText(c.inner, h)) + c.close)
+				break
+			}
+			b.WriteRune(h.add(c.open))
+			b.WriteString(strings.TrimSpace(affixRichText(c.inner, h)))
+			b.WriteRune(h.add(c.close))
 		case *ast.RawHTML:
 			for i := range c.Segments.Len() {
 				seg := c.Segments.At(i)
@@ -120,8 +131,7 @@ func writeRich(b *strings.Builder, n ast.Node, src []byte, h *placeholders) {
 	}
 }
 
-// placeholders holds the HTML of the code and links in a citation's
-// affixes. Placeholder i is the rune placeholderBase+i, in Unicode's
+// placeholders holds the HTML in a citation's affixes that CSL lacks. Placeholder i is the rune placeholderBase+i, in Unicode's
 // Supplementary Private Use Area-A, which text does not use.
 type placeholders struct{ html []string }
 
@@ -131,6 +141,15 @@ const placeholderBase = 0xF0000
 func (h *placeholders) add(html string) rune {
 	h.html = append(h.html, html)
 	return rune(placeholderBase + len(h.html) - 1)
+}
+
+// isTag reports whether r is the placeholder of a tag, but for code.
+func (h *placeholders) isTag(r rune) bool {
+	if h == nil {
+		return false
+	}
+	i := int(r) - placeholderBase
+	return i >= 0 && i < len(h.html) && h.html[i][0] == '<' && !strings.HasPrefix(h.html[i], "<code>")
 }
 
 // link returns a placeholder for the start of a link. A dangerous URL

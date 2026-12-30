@@ -26,15 +26,21 @@ type Config struct {
 	// Nocite lists keys to add to the bibliography without citing them;
 	// "*" adds all items.
 	Nocite []string
-	// LinkCitations links each citation to its bibliography entry.
+	// LinkCitations links each citation to its bibliography entry (off
+	// by default, as in Pandoc).
 	LinkCitations bool
 	// LinkBibliography makes URLs and DOIs in the bibliography links.
 	LinkBibliography bool
 	// SuppressBibliography renders citations without a bibliography.
 	SuppressBibliography bool
-	// ReferenceSectionTitle, if set, adds a level-2 heading above the
-	// bibliography.
+	// ReferenceSectionTitle, if set, adds a heading above the
+	// bibliography, as Pandoc does: <h1 class="unnumbered"
+	// id="bibliography">.
 	ReferenceSectionTitle string
+	// NotesAfterPunctuation puts the footnote reference of a note style
+	// after the punctuation that follows a citation ("growing.¹"); off,
+	// it stays before it ("growing¹."). On by default, as in Pandoc.
+	NotesAfterPunctuation bool
 	// Disabled turns citation processing off: "[@key]" and "@key" are
 	// left to the other parsers (Quarto's citeproc: false).
 	Disabled bool
@@ -45,7 +51,7 @@ type Config struct {
 
 // defaultConfig returns the settings before any Option is applied.
 func defaultConfig() Config {
-	return Config{LinkCitations: true, LinkBibliography: true}
+	return Config{LinkBibliography: true, NotesAfterPunctuation: true}
 }
 
 // Option changes a Config. Options are passed to New for all documents,
@@ -71,7 +77,7 @@ func WithNocite(keys ...string) Option {
 }
 
 // WithLinkCitations turns links from citations to bibliography entries on
-// or off (default on).
+// or off (default off).
 func WithLinkCitations(on bool) Option { return func(c *Config) { c.LinkCitations = on } }
 
 // WithLinkBibliography turns links for URLs and DOIs in the bibliography on
@@ -83,9 +89,15 @@ func WithSuppressBibliography(on bool) Option {
 	return func(c *Config) { c.SuppressBibliography = on }
 }
 
-// WithReferenceSectionTitle adds a level-2 heading above the bibliography.
+// WithReferenceSectionTitle adds a heading above the bibliography.
 func WithReferenceSectionTitle(title string) Option {
 	return func(c *Config) { c.ReferenceSectionTitle = title }
+}
+
+// WithNotesAfterPunctuation puts footnote references after the
+// punctuation that follows a citation (default on).
+func WithNotesAfterPunctuation(on bool) Option {
+	return func(c *Config) { c.NotesAfterPunctuation = on }
 }
 
 // WithDisabled turns citation processing off.

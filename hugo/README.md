@@ -24,9 +24,9 @@ Citations are off unless a page has a `bibliography` (or `citeproc: true`), so `
 | `csl` | an embedded style (`apa`, `chicago-notes-bibliography`, `modern-language-association`, `vancouver`) or a `.csl` file. A note style puts citations in footnotes |
 | `lang` | the locale, e.g. `de-DE` |
 | `nocite` | `"@*"` for all items, or `"@a, @b"` |
-| `link-citations`, `link-bibliography` | `true` by default |
-| `suppress-bibliography` | `false` by default |
-| `reference-section-title` | a heading above the bibliography |
+| `link-citations`, `suppress-bibliography` | `false` by default |
+| `link-bibliography`, `notes-after-punctuation` | `true` by default |
+| `reference-section-title` | an `<h1>` above the bibliography |
 | `citeproc` | `false` turns citations off, `true` turns them on without a bibliography |
 
 ```markdown

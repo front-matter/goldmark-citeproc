@@ -25,12 +25,14 @@ func TestCapitalizeFirst(t *testing.T) {
 		`<a href="#x">ibid.</a>`: `<a href="#x">Ibid.</a>`,
 		"élan":                   "Élan",
 		"Doe":                    "Doe",
-		"“quoted”":               "“quoted”",
+		"“quoted”":               "“Quoted”",
+		"(see Doe":               "(See Doe",
+		"1 see":                  "1 see",
 		"&amp;c":                 "&amp;c",
 		"":                       "",
 		"<i>":                    "<i>",
 	} {
-		if got := capitalizeFirst(in); got != want {
+		if got := capitalizeFirst(in, nil); got != want {
 			t.Errorf("capitalizeFirst(%q) = %q, want %q", in, got, want)
 		}
 	}
@@ -70,18 +72,22 @@ func TestAffixPandocInlines(t *testing.T) {
 		"^*a*^":                      "<sup><i>a</i></sup>",
 		`^a\ b^`:                     "<sup>a\u00a0b</sup>",
 		"^a b^":                      "^a b^",
-		"~~strike~~ x":               "strike x",
+		"~~strike~~ x":               "<del>strike</del> x",
 		"^^ and ~":                   "^^ and ~",
 		"[nasa]{.smallcaps} reports": `<span style="font-variant:small-caps;">nasa</span> reports`,
 		"[*Nasa*]{.smallcaps}":       `<span style="font-variant:small-caps;"><i>Nasa</i></span>`,
 		"[iPhone]{.nocase}":          `<span class="nocase">iPhone</span>`,
-		"[other]{.x #y} text":        "other text",
+		"[other]{.x #y} text":        `<span id="y" class="x">other</span> text`,
+		"[u]{.underline} [m]{.mark}": "<u>u</u> <mark>m</mark>",
+		"[b]{.smallcaps .x}":         `<span class="x"><span class="smallcaps">b</span></span>`,
+		"[d]{onclick=x}":             `<span data-onclick="x">d</span>`,
+		`&lt;i&gt;h&lt;/i&gt; \<b>`:  "&lt;i>h&lt;/i> &lt;b>",
 		"[not a span] {.x}":          "[not a span] {.x}",
-		"[a](u){.x}":                 "\U000F0000a\U000F0001{.x}",
+		"[a](u){.x}":                 `<a href="u">a</a>{.x}`,
 		`\^not\^`:                    "^not^",
 	} {
 		h := &placeholders{}
-		if got := affixRichText(in, h); got != want {
+		if got := h.expand(affixRichText(in, h)); got != want {
 			t.Errorf("affixRichText(%q) = %q, want %q", in, got, want)
 		}
 	}

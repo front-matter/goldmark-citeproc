@@ -73,16 +73,16 @@ func (p *citationParser) Parse(parent ast.Node, block text.Reader, pc parser.Con
 }
 
 // startsWord reports whether the "@" (or "-@") at the reader's position
-// may start an in-text citation. After a word character or most
-// punctuation it can't: me@example.org, or the "@" in a link label
-// "[@doe](url)". It can at the start of a span, "[@doe]{.x}".
-func startsWord(parent ast.Node, block text.Reader) bool {
-	prev := block.PrecendingCharacter()
-	if unicode.IsSpace(prev) || prev == '(' {
-		return true
-	}
-	_, ok := parent.LastChild().(*spanStart)
-	return ok && prev == '['
+// may start an in-text citation. As in Pandoc, it can't after a letter, a
+// digit or ".", so me@example.org and v1.@x are text, but it can after
+// other punctuation: "(@doe", "[@doe](url)", "*@doe*" or "x/@doe".
+func startsWord(_ ast.Node, block text.Reader) bool {
+	return mayPrecedeKey(block.PrecendingCharacter())
+}
+
+// mayPrecedeKey reports whether "@" may start a citation key after r.
+func mayPrecedeKey(r rune) bool {
+	return !unicode.IsLetter(r) && !unicode.IsNumber(r) && r != '.'
 }
 
 // parseNarrative parses the in-text "@key" and "@key [p. 33]".
@@ -228,9 +228,11 @@ func parseCite(s string) (Cite, bool) {
 		if s[at] != '@' {
 			continue
 		}
-		// The "@" must start a word (or follow "-" for suppress-author).
+		// The "@" must not follow a letter, digit or "." (as in text),
+		// nor an emphasis delimiter: in "[see *@doe*]" the key belongs
+		// to the emphasis, so this is no bracketed citation.
 		prev, _ := utf8.DecodeLastRuneInString(s[:at])
-		if at > 0 && !unicode.IsSpace(prev) && prev != '-' {
+		if at > 0 && (!mayPrecedeKey(prev) || prev == '*' || prev == '_') {
 			continue
 		}
 		key, n := scanKey([]byte(s[at:]))

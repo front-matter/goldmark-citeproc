@@ -112,7 +112,7 @@ func (t *transformer) Transform(doc *ast.Document, reader text.Reader, pc parser
 			return
 		}
 	}
-	opts := citeproc.Options{Locale: cfg.Locale, Locales: cfg.Locales, LinkURLs: cfg.LinkBibliography}
+	opts := citeproc.Options{Locale: cfg.Locale, Locales: cfg.Locales, LinkURLs: cfg.LinkBibliography, MarkMissing: true, PandocCites: true}
 	if cfg.LinkCitations {
 		opts.CiteLink = func(key string) string { return "#" + entryID(key) }
 	}
@@ -156,6 +156,15 @@ func (t *transformer) Transform(doc *ast.Document, reader text.Reader, pc parser
 		}
 		n.rendered = r
 	}
+	if ns == nil {
+		for _, n := range citations {
+			if n.rendered != nil && (!n.Narrative || !hasAuthor(n)) && superscript(n.rendered.Format(citeproc.PandocHTML)) {
+				// A superscript citation follows the word, as in Pandoc:
+				// "growing¹."
+				trimSpaceBefore(n, source)
+			}
+		}
+	}
 	for _, k := range cfg.Nocite {
 		if err := proc.Nocite(k); err != nil {
 			warn(&Warning{Key: k, Err: fmt.Errorf("%w %q in nocite", ErrUnknownKey, k)})
@@ -169,24 +178,31 @@ func (t *transformer) Transform(doc *ast.Document, reader text.Reader, pc parser
 		insertBibliography(doc, placeholder, &Bibliography{bib: bib}, cfg.ReferenceSectionTitle, pc)
 	}
 	if ns != nil {
-		ns.attach(doc, source) // after the bibliography, which the notes follow
+		ns.attach(doc, source, cfg.NotesAfterPunctuation) // after the bibliography, which the notes follow
 	}
 }
 
-// splitRest splits the text after a cite's key into a locator label,
-// locator and suffix: ", p. 3, emphasis added", "{ii, A}, suffix", or a
-// suffix without a locator.
-func splitRest(p *citeproc.Processor, rest string) (label, locator, suffix string) {
-	switch {
-	case strings.HasPrefix(rest, "{"):
-		label, locator, suffix = p.ParseLocator(rest)
-	case strings.HasPrefix(rest, ","):
-		label, locator, suffix = p.ParseLocator(rest[1:])
-		if locator == "" && label == "" {
-			suffix = rest
+// superscript reports whether the citation s, as HTML, is a superscript,
+// possibly inside a link to its entry.
+func superscript(s string) bool {
+	if strings.HasPrefix(s, citeLinkOpen) {
+		if i := strings.IndexByte(s, '>'); i >= 0 {
+			s = s[i+1:]
 		}
-	default:
-		suffix = rest
+	}
+	return strings.HasPrefix(s, "<sup>")
+}
+
+// splitRest splits the text after a cite's key into a locator label,
+// locator and suffix: ", p. 3, emphasis added", " p. 3", "{ii, A}, suffix",
+// or a suffix without a locator. "{}" says that there is none.
+func splitRest(p *citeproc.Processor, rest string) (label, locator, suffix string) {
+	label, locator, suffix = p.ParseLocator(strings.TrimPrefix(rest, ","))
+	switch {
+	case label == "":
+		suffix = rest // no locator: with its comma
+	case locator == "":
+		label = ""
 	}
 	if strings.TrimSpace(suffix) == "" {
 		suffix = ""
@@ -218,15 +234,19 @@ func removePlaceholder(n ast.Node) {
 }
 
 // insertBibliography puts bib (after a heading, if title is set) in place
-// of the placeholder, or at the end of the document.
+// of the placeholder, or at the end of the document. The heading is
+// Pandoc's: <h1 class="unnumbered" id="bibliography">.
 func insertBibliography(doc *ast.Document, placeholder, bib ast.Node, title string, pc parser.Context) {
 	nodes := []ast.Node{bib}
 	if title != "" {
-		h := ast.NewHeading(2)
+		h := ast.NewHeading(1)
 		h.AppendChild(h, ast.NewString([]byte(title)))
+		id := []byte("bibliography")
 		if pc != nil {
-			h.SetAttributeString("id", pc.IDs().Generate([]byte(title), ast.KindHeading))
+			id = pc.IDs().Generate(id, ast.KindHeading) // unique on the page
 		}
+		h.SetAttributeString("class", []byte("unnumbered"))
+		h.SetAttributeString("id", id)
 		nodes = []ast.Node{h, bib}
 	}
 	for _, n := range nodes {

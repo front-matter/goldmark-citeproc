@@ -90,9 +90,10 @@ func citationOptions(params hmaps.Params, workDir string, warn func(error)) ([]c
 		opts = append(opts, citation.WithNocite(keys...))
 	}
 	for key, opt := range map[string]func(bool) citation.Option{
-		"link-citations":        citation.WithLinkCitations,
-		"link-bibliography":     citation.WithLinkBibliography,
-		"suppress-bibliography": citation.WithSuppressBibliography,
+		"link-citations":          citation.WithLinkCitations,
+		"link-bibliography":       citation.WithLinkBibliography,
+		"notes-after-punctuation": citation.WithNotesAfterPunctuation,
+		"suppress-bibliography":   citation.WithSuppressBibliography,
 	} {
 		if v, ok := params[key].(bool); ok {
 			opts = append(opts, opt(v))
