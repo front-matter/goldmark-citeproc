@@ -155,16 +155,26 @@ The citations are resolved in an AST transformer, during Hugo's `Parse` step, an
 
 ## Not yet supported
 
-- Output other than HTML. The extension's renderers write HTML, so it doesn't work with a Markdown renderer such as goldmark-markdown. A custom renderer can use citeproc's Text format through `Citation.Rendered().Format`, and its Markdown format once a citeproc release has it. Code and links in prefixes and suffixes then show as placeholder characters, because only `Citation.HTML` restores them.
-- Pandoc's `notes-after-punctuation: false`. In note styles, the footnote reference always follows the punctuation.
-- Pandoc's `citation-abbreviations`.
+Compared with Pandoc 3.15:
+
+- Bibliography formats other than CSL-JSON. Pandoc also reads BibTeX, BibLaTeX, CSL YAML and RIS. In Hugo, `bibliography` and `csl` can't be URLs.
+- `notes-after-punctuation: false`. In note styles, the footnote reference always follows the punctuation ("growing.¹"); Pandoc then keeps it before ("growing¹.").
+- `citation-abbreviations`.
 - Bracketed spans without a citation (`[text]{.x}`). Spans with a citation are parsed as Pandoc does.
+- Output other than HTML. The extension's renderers write HTML, so it doesn't work with a Markdown renderer such as goldmark-markdown. A custom renderer can use citeproc's Text format through `Citation.Rendered().Format`, and its Markdown format once a citeproc release has it. Code and links in prefixes and suffixes then show as placeholder characters, because only `Citation.HTML` restores them.
 - Inline `references` in Hugo front matter. See [hugo/README.md](hugo/README.md).
 
-Differences from Pandoc:
+Differences from Pandoc 3.15:
 
+- `link-citations` is on by default; in Pandoc it is off.
+- `reference-section-title` adds an `<h2>` whose id comes from the title. Pandoc adds `<h1 class="unnumbered" id="bibliography">`.
+- An unknown key renders as **doe2020?**. Pandoc keeps the style's punctuation around it: (**doe2020?**).
+- A bracket that holds a citation and other text, `[@doe2020; more]`, stays text. Pandoc reads the citation in it as in-text: [Doe (2020); more].
 - An `@` after `-`, `/`, `_` or a quotation mark (`x-@doe`, `"@doe"`) is not a citation. Pandoc treats it as one, and only letters, digits and `.` before the `@` stop it. The stricter rule keeps things like `https://example.org/@user` from becoming citations.
-- Span attributes use goldmark's attribute syntax, which is stricter than Pandoc's: a value with punctuation must be quoted (`onclick="f(1)"`). Event handlers get `data-` so that a span can't run scripts.
+- A superscript citation in an in-text style keeps the space before it ("growing ¹."). Pandoc drops it ("growing¹.").
+- In note styles, footnotes use goldmark's markup (`fn:1`, `div.footnotes`), not Pandoc's (`fn1`, `section.footnotes`).
+- The bibliography always has `data-entry-spacing`; Pandoc writes it, and `data-line-spacing`, only when the style sets them.
+- Span attributes use goldmark's attribute syntax, which is stricter than Pandoc's: a value with punctuation must be quoted (`onclick="f(1)"`). Event handlers get `data-`, so that a span can't run scripts; Pandoc writes them as they are.
 - In prefixes and suffixes, text that looks like a CSL tag is read as one, even if escaped (`&lt;i&gt;`), because CSL's rich text has no escape. Strikeout and the attributes of other spans are dropped, since CSL can't express them, and small caps are written as citeproc's `style="font-variant:small-caps;"` span instead of Pandoc's `class="smallcaps"`.
 
 ## License
