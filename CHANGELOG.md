@@ -5,6 +5,16 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
 project uses [Semantic Versioning](https://semver.org/). Before v1.0.0, minor
 versions may change the API.
 
+## [Unreleased]
+
+### Added
+
+- The Hugo build has template functions for scholarly metadata from
+  [commonmeta](https://github.com/front-matter/commonmeta):
+  `commonmeta.Convert` writes the metadata of a page as BibTeX, RIS,
+  CSL-JSON, Schema.org or formatted citation, and `commonmeta.EncodeDOI`
+  generates a DOI.
+
 ## [0.2.1] - 2026-12-30
 
 ### Added

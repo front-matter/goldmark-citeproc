@@ -58,6 +58,10 @@ jobs:
         with:
           go-version-file: hugo/go.mod
           cache-dependency-path: hugo/go.sum
+      - name: Test the template functions
+        # The rest of the package needs Hugo's internal packages.
+        working-directory: hugo/patch/commonmeta
+        run: go test commonmeta.go commonmeta_test.go
       - name: Build
         run: ./hugo/build.sh
       - name: Smoke test
@@ -68,7 +72,8 @@ jobs:
           echo '[{"id": "doe2020", "type": "book", "title": "A book", "author": [{"family": "Doe", "given": "Jane"}], "issued": {"date-parts": [[2020]]}}]' > "$site/assets/refs.json"
           printf -- '---\ntitle: T\nbibliography: refs.json\n---\nAs @doe2020 says.\n' > "$site/content/t.md"
           mkdir -p "$site/layouts"
-          echo '{{ .Content }}' > "$site/layouts/single.html"
+          echo '{{ .Content }}{{ commonmeta.Convert "ris" (dict "id" "https://doi.org/10.5555/abc" "type" "BlogPost" "title" .Title) }}' > "$site/layouts/single.html"
           ./hugo/bin/hugo -s "$site" --quiet
           grep -q 'Doe (2020)' "$site/public/t/index.html"
           grep -q 'id="ref-doe2020"' "$site/public/t/index.html"
+          grep -q 'DO  - 10.5555/abc' "$site/public/t/index.html"

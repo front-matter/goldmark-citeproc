@@ -1,8 +1,9 @@
 #!/bin/sh
-# Builds Hugo with goldmark-citeproc: Hugo's own main package, compiled
-# against a copy of Hugo's module that adds patch/citations.go to its
-# markup/goldmark package and applies patch/convert.go.patch. There is no
-# fork: Hugo comes from the module proxy at the version in go.mod.
+# Builds Hugo with goldmark-citeproc and commonmeta: Hugo's own main package,
+# compiled against a copy of Hugo's module that adds patch/citations.go to its
+# markup/goldmark package and patch/commonmeta to its template functions, and
+# applies the patches in patch/. There is no fork: Hugo comes from the module
+# proxy at the version in go.mod.
 #
 # Usage: ./build.sh [output]   (default: ./bin/hugo)
 set -eu
@@ -19,12 +20,14 @@ trap 'chmod -R u+w "$work"; rm -rf "$work"' EXIT
 
 # A patched copy of Hugo's module (the module cache is read-only, and Go
 # won't overlay files in it). git apply, which works outside a repository
-# and is on more systems than patch, fails loudly if convert.go.patch no
-# longer applies to a newer Hugo.
+# and is on more systems than patch, fails loudly if a patch no longer
+# applies to a newer Hugo.
 cp -R "$hugo_dir" "$work/hugo"
 chmod -R u+w "$work/hugo"
-(cd "$work/hugo" && git apply "$OLDPWD/patch/convert.go.patch")
+(cd "$work/hugo" && git apply "$OLDPWD"/patch/*.patch)
 cp patch/citations.go "$work/hugo/markup/goldmark/citations.go"
+mkdir "$work/hugo/tpl/commonmeta"
+cp patch/commonmeta/*.go "$work/hugo/tpl/commonmeta/"
 
 # Build against the copy, without changing go.mod.
 cp go.mod "$work/go.mod"

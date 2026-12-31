@@ -1,0 +1,10 @@
+--- a/tpl/tplimplinit/tplimplinit.go
++++ b/tpl/tplimplinit/tplimplinit.go
+@@ -23,6 +23,7 @@
+ 	"github.com/gohugoio/hugo/deps"
+ 	_ "github.com/gohugoio/hugo/tpl/cast"
+ 	_ "github.com/gohugoio/hugo/tpl/collections"
++	_ "github.com/gohugoio/hugo/tpl/commonmeta"
+ 	_ "github.com/gohugoio/hugo/tpl/compare"
+ 	_ "github.com/gohugoio/hugo/tpl/crypto"
+ 	_ "github.com/gohugoio/hugo/tpl/css"

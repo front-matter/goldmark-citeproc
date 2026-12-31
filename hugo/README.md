@@ -1,9 +1,10 @@
 # Hugo with citations
 
-A build of [Hugo](https://gohugo.io) v0.170.0 with goldmark-citeproc, for sites that want Pandoc-style citations before Hugo supports them. It is not a fork. `build.sh` downloads Hugo's module at the version in `go.mod`, makes a patched copy in a temporary directory and compiles Hugo's `main` package against that copy:
+A build of [Hugo](https://gohugo.io) v0.170.0 with goldmark-citeproc, for sites that want Pandoc-style citations before Hugo supports them, and with template functions for scholarly metadata from [commonmeta](https://github.com/front-matter/commonmeta). It is not a fork. `build.sh` downloads Hugo's module at the version in `go.mod`, makes a patched copy in a temporary directory and compiles Hugo's `main` package against that copy:
 
 - `patch/citations.go` is added to Hugo's `markup/goldmark` package. It maps a page's front matter to goldmark-citeproc options, loads bibliographies and styles, and reports warnings through Hugo's logger.
 - `patch/convert.go.patch` adds two calls to `markup/goldmark/convert.go`. One registers the extension, and the other sets each page's options on its parser context.
+- `patch/commonmeta` is added to Hugo's template functions, and `patch/tplimplinit.go.patch` registers it.
 
 ```bash
 ./build.sh            # writes bin/hugo; needs Go 1.27, no cgo
@@ -12,7 +13,27 @@ A build of [Hugo](https://gohugo.io) v0.170.0 with goldmark-citeproc, for sites 
 
 The [releases](https://github.com/front-matter/goldmark-citeproc/releases) have a binary for Linux (amd64), built by `.github/workflows/release.yml` when a version is tagged.
 
-Everything else is stock Hugo, so this works as a drop-in replacement for the standard (non-extended) Hugo binary. To move to a newer Hugo, change the version in `go.mod` and run `./build.sh`. If `patch` fails, update `convert.go.patch`.
+Everything else is stock Hugo, so this works as a drop-in replacement for the standard (non-extended) Hugo binary. To move to a newer Hugo, change the version in `go.mod` and run `./build.sh`. If a patch doesn't apply, update it.
+
+## Metadata functions
+
+`commonmeta.Convert FORMAT METADATA` returns the metadata of a work, a map with the keys of the [commonmeta schema](https://commonmeta.org), as `bibtex`, `ris`, `csl` (CSL-JSON), `schemaorg` (JSON-LD) or `citation` (a reference in APA style, as HTML). A key that the schema doesn't have is an error.
+
+```go-html-template
+{{ $work := dict
+  "id" "https://doi.org/10.5555/abc"
+  "type" "BlogPost"
+  "title" .Title
+  "date_published" (.Date.Format "2006-01-02")
+  "contributors" (slice (dict
+    "type" "Person"
+    "person" (dict "given_name" "Jane" "family_name" "Doe")
+    "roles" (slice "Author")))
+  "container" (dict "type" "Blog" "title" site.Title) }}
+<pre>{{ commonmeta.Convert "bibtex" $work }}</pre>
+```
+
+`commonmeta.EncodeDOI PREFIX` returns a new random DOI as URL, for example in an archetype: `doi: {{ commonmeta.EncodeDOI "10.5555" }}`. The DOI is not registered. The function asks doi.org whether the DOI is taken, so don't use it in templates that run in every build.
 
 ## Front matter
 
