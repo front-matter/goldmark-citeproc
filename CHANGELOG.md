@@ -5,6 +5,22 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
 project uses [Semantic Versioning](https://semver.org/). Before v1.0.0, minor
 versions may change the API.
 
+## [Unreleased]
+
+### Added
+
+- The embedded styles `chicago-author-date`, `harvard-cite-them-right`,
+  `ieee` and `vancouver-nlm`, and the locales `en-GB` and `fr-FR`, from
+  citeproc v0.3.3.
+
+### Changed
+
+- Requires citeproc v0.3.3, with the official APA and MLA styles of
+  February 2026. In APA, software without an author is cited by its
+  publisher, and datasets are labelled "[Data set]". See citeproc's
+  [changelog](https://github.com/front-matter/citeproc/blob/main/CHANGELOG.md)
+  for all changes and fixes.
+
 ## [0.2.2] - 2026-12-31
 
 ### Added

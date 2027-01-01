@@ -3,7 +3,7 @@ module github.com/front-matter/goldmark-citeproc/hugo
 go 1.27.0
 
 require (
-	github.com/front-matter/citeproc v0.3.2
+	github.com/front-matter/citeproc v0.3.3
 	github.com/front-matter/commonmeta v0.36.0
 	github.com/front-matter/goldmark-citeproc v0.1.0
 	github.com/gohugoio/hugo v0.170.0

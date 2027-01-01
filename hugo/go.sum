@@ -247,8 +247,8 @@ github.com/fortytw2/leaktest v1.3.0 h1:u8491cBMTQ8ft8aeV+adlcytMZylmA5nnwwkRZjI8
 github.com/fortytw2/leaktest v1.3.0/go.mod h1:jDsjWgpAGjm2CA7WthBh/CdZYEPF31XHquHwclZch5g=
 github.com/frankban/quicktest v1.14.6 h1:7Xjx+VpznH+oBnejlPUj8oUpdxnVs4f8XU8WnHkI4W8=
 github.com/frankban/quicktest v1.14.6/go.mod h1:4ptaffx2x8+WTWXmUCuVU6aPUX1/Mz7zb5vbUoiM6w0=
-github.com/front-matter/citeproc v0.3.2 h1:RI5fMFS28axm0vFj/kMua1+8f+NT214RJfU8zOAQifc=
-github.com/front-matter/citeproc v0.3.2/go.mod h1:NAkvAyzMx6mZCILurh5H2m57XMe+BOCZwAmRg3GeGtU=
+github.com/front-matter/citeproc v0.3.3 h1:YanUY/W3HT99KIH/7YD2Wit4xbcwbpETtmMafXBcW1s=
+github.com/front-matter/citeproc v0.3.3/go.mod h1:NAkvAyzMx6mZCILurh5H2m57XMe+BOCZwAmRg3GeGtU=
 github.com/front-matter/commonmeta v0.36.0 h1:evDEJgZWPkd+n9zLfHuRPOTnHi9/wQhnLb2mbMy+loU=
 github.com/front-matter/commonmeta v0.36.0/go.mod h1:9of1DemtpTjzk0mD6W06MFYCrK5hKHdGLOg85PUvmhE=
 github.com/fsnotify/fsnotify v1.10.1 h1:b0/UzAf9yR5rhf3RPm9gf3ehBPpf0oZKIjtpKrx59Ho=

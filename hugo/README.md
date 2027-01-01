@@ -43,8 +43,8 @@ Citations are off unless a page has a `bibliography` or `references` (or `citepr
 |---|---|
 | `bibliography` | CSL-JSON or CSL YAML (`.yaml`, `.yml`) file(s), looked up in `assets/`, then in the project directory. The last file that has a key is used for it |
 | `references` | inline references, a list with the fields of CSL YAML. They replace those with the same `id` in the `bibliography`. A list whose first entry has no `id` is ignored |
-| `csl` | an embedded style (`apa`, `chicago-notes-bibliography`, `modern-language-association`, `vancouver`) or a `.csl` file. A note style puts citations in footnotes |
-| `lang` | the locale, e.g. `de-DE` |
+| `csl` | an embedded style (`apa`, `chicago-author-date`, `chicago-notes-bibliography`, `harvard-cite-them-right`, `ieee`, `modern-language-association`, `nlm-citation-sequence`, `vancouver`, `vancouver-nlm`) or a `.csl` file. A note style puts citations in footnotes |
+| `lang` | the locale: `en-US`, `en-GB`, `de-DE`, `es-ES` or `fr-FR` |
 | `nocite` | `"@*"` for all items, or `"@a, @b"` |
 | `link-citations`, `suppress-bibliography` | `false` by default |
 | `link-bibliography`, `notes-after-punctuation` | `true` by default |
