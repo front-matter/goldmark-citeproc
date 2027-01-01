@@ -17,7 +17,7 @@ Everything else is stock Hugo, so this works as a drop-in replacement for the st
 
 ## Metadata functions
 
-`commonmeta.Convert FORMAT METADATA` returns the metadata of a work, a map with the keys of the [commonmeta schema](https://commonmeta.org), as `bibtex`, `ris`, `csl` (CSL-JSON), `schemaorg` (JSON-LD) or `citation` (a reference in APA style, as HTML). A key that the schema doesn't have is an error.
+`commonmeta.Convert FORMAT METADATA` returns the metadata of a work, a map with the keys of the [commonmeta schema](https://commonmeta.org), as `bibtex`, `ris`, `csl` (CSL-JSON), `schemaorg` (JSON-LD) or `citation` (a formatted reference, as HTML). A key that the schema doesn't have is an error. A `citation` is in APA style, unless a map with options follows, with the name of an embedded `style` and a `locale`: `commonmeta.Convert "citation" $work (dict "style" "ieee" "locale" "en-GB")`.
 
 ```go-html-template
 {{ $work := dict

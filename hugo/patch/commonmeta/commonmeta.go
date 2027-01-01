@@ -31,10 +31,15 @@ func (*Namespace) EncodeDOI(prefix string) (string, error) {
 }
 
 // Convert returns the metadata of a work in another format: bibtex, citation
-// (HTML, in APA style), csl, ris or schemaorg. The metadata is a map with the
-// keys of the commonmeta schema (https://commonmeta.org). Unknown keys are
-// errors, to find typos.
-func (*Namespace) Convert(format string, metadata any) (any, error) {
+// (HTML), csl, ris or schemaorg. The metadata is a map with the keys of the
+// commonmeta schema (https://commonmeta.org). Unknown keys are errors, to find
+// typos. A citation takes a map with the options style, the name of an
+// embedded CSL style (default: apa), and locale, such as en-GB.
+func (*Namespace) Convert(format string, metadata any, options ...map[string]any) (any, error) {
+	opts, err := citationOptions(format, options)
+	if err != nil {
+		return nil, fmt.Errorf("commonmeta.Convert: %w", err)
+	}
 	b, err := json.Marshal(metadata)
 	if err != nil {
 		return nil, fmt.Errorf("commonmeta.Convert: %w", err)
@@ -48,7 +53,7 @@ func (*Namespace) Convert(format string, metadata any) (any, error) {
 	case "bibtex":
 		out, err = bibtex.Write(data)
 	case "citation":
-		out, err = citation.Write(data, citation.Options{})
+		out, err = citation.Write(data, opts)
 	case "csl":
 		out, err = csl.Write(data)
 	case "ris":
@@ -66,4 +71,33 @@ func (*Namespace) Convert(format string, metadata any) (any, error) {
 		return template.HTML(out), nil
 	}
 	return string(out), nil
+}
+
+// citationOptions reads the options of Convert, which only citations have.
+func citationOptions(format string, options []map[string]any) (citation.Options, error) {
+	var opts citation.Options
+	if len(options) == 0 {
+		return opts, nil
+	}
+	if len(options) > 1 {
+		return opts, fmt.Errorf("got %d maps with options, want one", len(options))
+	}
+	if format != "citation" {
+		return opts, fmt.Errorf("format %q has no options", format)
+	}
+	for key, value := range options[0] {
+		s, ok := value.(string)
+		if !ok {
+			return opts, fmt.Errorf("option %q is not a string", key)
+		}
+		switch key {
+		case "style":
+			opts.Style = s
+		case "locale":
+			opts.Locale = s
+		default:
+			return opts, fmt.Errorf("unknown option %q", key)
+		}
+	}
+	return opts, nil
 }

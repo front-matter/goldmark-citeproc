@@ -60,6 +60,51 @@ func TestConvert(t *testing.T) {
 	}
 }
 
+func TestConvertCitationOptions(t *testing.T) {
+	for _, tt := range []struct {
+		name    string
+		options map[string]any
+		want    string
+	}{
+		{"style", map[string]any{"style": "modern-language-association"}, "Doe, Jane. “Cats"},
+		{"dependent style", map[string]any{"style": "vancouver-nlm"}, "Doe J. Cats"},
+		{"locale", map[string]any{"style": "modern-language-association", "locale": "en-GB"}, "Doe, Jane. ‘Cats"},
+		{"none", map[string]any{}, "Doe, J. (2026, August 5)."},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := (&Namespace{}).Convert("citation", work(), tt.options)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if s := string(got.(template.HTML)); !strings.Contains(s, tt.want) {
+				t.Errorf("no %q in:\n%s", tt.want, s)
+			}
+		})
+	}
+}
+
+func TestConvertOptionErrors(t *testing.T) {
+	apa := map[string]any{"style": "apa"}
+	for _, tt := range []struct {
+		name, format string
+		options      []map[string]any
+		want         string
+	}{
+		{"unknown style", "citation", []map[string]any{{"style": "nope"}}, `unknown citation style "nope"`},
+		{"unknown option", "citation", []map[string]any{{"styl": "apa"}}, `unknown option "styl"`},
+		{"not a string", "citation", []map[string]any{{"style": 1}}, `option "style" is not a string`},
+		{"format without options", "ris", []map[string]any{apa}, `format "ris" has no options`},
+		{"two maps", "citation", []map[string]any{apa, apa}, "2 maps"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := (&Namespace{}).Convert(tt.format, work(), tt.options...)
+			if err == nil || !strings.Contains(err.Error(), tt.want) {
+				t.Errorf("got error %v, want one with %q", err, tt.want)
+			}
+		})
+	}
+}
+
 func TestConvertErrors(t *testing.T) {
 	typo := work()
 	typo["titel"] = "x"
