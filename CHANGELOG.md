@@ -5,6 +5,14 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
 project uses [Semantic Versioning](https://semver.org/). Before v1.0.0, minor
 versions may change the API.
 
+## [Unreleased]
+
+### Fixed
+
+- `commonmeta.Convert "schemaorg"` writes valid Schema.org without empty
+  fields: the blog or journal is in `isPartOf`, not `periodical`. Requires
+  commonmeta v0.36.1.
+
 ## [0.2.4] - 2027-01-01
 
 ### Added
